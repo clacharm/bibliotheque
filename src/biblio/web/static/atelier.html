@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier EPUB</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  body > header, #warn, #score-box { flex: none; }
+  body > .shop { flex: 1; }
+  header { display: flex; gap: 10px; align-items: center; padding: 10px 16px; background: var(--nav-bg); color: var(--nav-ink); }
+  header a, header button { color: var(--nav-ink); background: rgba(255, 255, 255, 0.1); border: 0; border-radius: var(--radius); padding: 6px 12px; text-decoration: none; cursor: pointer; font: inherit; }
+  header a:hover, header button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+  header button:disabled { opacity: 0.4; cursor: default; }
+  header button.save { background: var(--accent); color: #1b1305; font-weight: 600; }
+  header .t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 16px var(--serif); }
+  header .t small { font: 13px var(--sans); color: var(--nav-muted); margin-left: 8px; }
+  #warn { padding: 8px 16px; background: color-mix(in srgb, var(--danger) 16%, var(--paper)); border-bottom: 1px solid var(--danger); font-size: 13.5px; }
+  .shop { display: grid; grid-template-columns: 250px minmax(0, 1fr) minmax(340px, 430px); min-height: 0; }
+  .col { min-height: 0; overflow-y: auto; background: var(--paper); }
+  #tree { border-right: 1px solid var(--line); padding: 6px 0 20px; font-size: 13.5px; }
+  #tree h4 { margin: 12px 12px 4px; font: 600 12px var(--sans); color: var(--muted); }
+  .f { display: flex; justify-content: space-between; gap: 6px; padding: 4px 12px; cursor: pointer; border-left: 3px solid transparent; }
+  .f:hover { background: var(--soft); }
+  .f[aria-selected="true"] { background: var(--soft); border-left-color: var(--accent); }
+  .f .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .f .sz { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .f.changed .nm::after { content: " ●"; color: var(--accent); }
+  .f.gone .nm { text-decoration: line-through; color: var(--muted); }
+  #view { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; background: var(--ground); }
+  #vbar { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--paper); flex-wrap: wrap; }
+  #vbar .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 120px; }
+  #stage { min-height: 0; position: relative; }
+  #src { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; resize: none; padding: 12px 14px;
+         font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--paper); tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+  #prev { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+  #pic { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; overflow: auto; }
+  #pic[hidden], #text-edit[hidden] { display: none; }
+  #pic img { max-width: 100%; max-height: 100%; }
+  #text-edit { position: absolute; inset: 0; overflow: auto; padding: 12px 18px; background: var(--paper); }
+  .edit-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .edit-pair .paragraph { font: 17px/1.6 var(--serif); white-space: pre-wrap; text-align: justify; hyphens: auto; overflow-wrap: anywhere; }
+  .edit-pair textarea { width: 100%; min-height: 120px; font: 17px/1.6 var(--serif); resize: vertical; }
+  .edit-pair:focus-within { background: var(--soft); }
+  .edit-head { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; font-size: 13px; color: var(--muted); }
+  #tools { border-left: 1px solid var(--line); display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  #tools .tabs { margin: 10px 12px; display: flex; }
+  #tools .tabs button { flex: 1; padding: 7px 4px; }
+  #panel { overflow-y: auto; padding: 0 14px 30px; }
+  .opt { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; margin: 8px 0; }
+  .opt label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .row { display: flex; gap: 8px; margin: 8px 0; align-items: center; flex-wrap: wrap; }
+  .row input[type="text"], .row select { flex: 1 1 140px; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; }
+  .hit { padding: 5px 8px; border-bottom: 1px solid var(--line); font: 12.5px/1.45 ui-monospace, Menlo, monospace; cursor: pointer; overflow-wrap: anywhere; }
+  .hit:hover { background: var(--soft); }
+  .hit mark { background: color-mix(in srgb, var(--accent) 45%, transparent); color: inherit; border-radius: 2px; }
+  .hit ins { background: color-mix(in srgb, var(--ok) 28%, transparent); color: inherit; text-decoration: none; border-radius: 2px; }
+  .hit .ln { color: var(--muted); margin-right: 6px; }
+  .grp { font: 600 13px var(--sans); padding: 8px 8px 3px; cursor: pointer; }
+  .grp small { color: var(--muted); font-weight: 400; }
+  .cl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: start; }
+  .cl .h { grid-column: 2 / 4; color: var(--muted); font-size: 12.5px; }
+  .cl .n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  .cl .n.some { color: var(--ink); font-weight: 600; }
+  .op { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .op code { font: 12.5px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+  .op button { border: 0; background: none; color: var(--danger); cursor: pointer; }
+  h3.s { font: 600 15px var(--serif); margin: 14px 0 4px; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: 8px; z-index: 20; }
+  @media (max-width: 1000px) { .shop { grid-template-columns: 1fr; grid-template-rows: 28vh 46vh auto; overflow-y: auto; } body { overflow: auto; height: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <a href="/livres" id="back">← Livres</a>
+  <div class="t" id="title">Atelier EPUB</div>
+  <button id="score" class="btn" title="Note de 0 à 100 : paragraphes coupés, CSS imposée, XML cassé… pour savoir si ça vaut le coup de nettoyer ce livre">Score de propreté</button>
+  <a id="read" href="#" hidden>Lire</a>
+  <button id="save" class="save" disabled>Enregistrer le livre nettoyé</button>
+</header>
+<div id="warn" hidden></div>
+<div id="score-box" hidden style="padding:6px 16px;border-bottom:1px solid var(--line)"></div>
+<div class="shop">
+  <nav class="col" id="tree" aria-label="Fichiers du livre"></nav>
+  <section id="view">
+    <div id="vbar">
+      <span class="nm" id="vname">Choisissez un fichier</span>
+      <div class="tabs" id="vtabs" role="group" aria-label="Affichage" hidden>
+        <button data-v="text" aria-pressed="true">Texte</button><button data-v="src" aria-pressed="false">Source</button><button data-v="prev" aria-pressed="false">Aperçu</button><button data-v="orig" aria-pressed="false">Original</button>
+      </div>
+      <button class="btn" id="fsave" hidden>Garder ces modifications</button>
+    </div>
+    <div id="stage"><div id="text-edit" hidden></div><textarea id="src" wrap="soft" spellcheck="false" hidden></textarea><iframe id="prev" sandbox="" title="Aperçu" hidden></iframe><div id="pic" hidden></div></div>
+  </section>
+  <aside id="tools" class="col" aria-label="Outils">
+    <div class="tabs" id="ttabs" role="group" aria-label="Outils">
+      <button data-t="clean" aria-pressed="true">Nettoyer</button><button data-t="find" aria-pressed="false">Chercher</button><button data-t="css" aria-pressed="false">Style</button><button data-t="log" aria-pressed="false">Historique</button>
+    </div>
+    <div id="panel"></div>
+  </aside>
+</div>
+<div id="toast" hidden></div>
+<script src="/static/app.js"></script>
+<script>
+let fileId = new URLSearchParams(location.search).get("f");
+const shop = { st: null, open: null, view: "text", tool: "clean", orig: "", text: "", draft: null, counts: {}, hits: null, timer: 0, forceSave: false };
+let BASE = `/api/atelier/${fileId}`;
+$("#score").onclick = async () => {
+  const box = $("#score-box"); box.hidden = false; box.innerHTML = `<span class="muted small">Analyse du livre…</span>`;
+  try { box.innerHTML = cleanHtml(await api(`${BASE}/score`), fileId); } catch (e) { box.innerHTML = `<span class="warn small">${esc(e.message)}</span>`; }
+};
+const lf = (t) => t.replace(/\r\n?/g, "\n");  // a textarea always holds \n line ends
+// A destructive step asks twice instead of opening a browser dialog: the second click within 5 s confirms.
+const armed = new Set();
+function again(key, message) {
+  if (armed.has(key)) { armed.delete(key); return true; }
+  armed.add(key); toast(message); setTimeout(() => armed.delete(key), 5000); return false;
+}
+
+function toast(text) {
+  const t = $("#toast"); t.textContent = text; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 3200);
+}
+const guard = async (fn) => { try { return await fn(); } catch (e) { toast(e.message); } };
+
+// ---------------------------------------------------------------- state and tree
+function setState(st) {
+  shop.st = st;
+  $("#title").innerHTML = `${esc(st.file.title)}<small>${esc(st.file.author || "")}</small>`;
+  document.title = "Atelier · " + st.file.title;
+  $("#save").disabled = !st.dirty;
+  $("#save").textContent = shop.forceSave ? "Enregistrer quand même" : "Enregistrer le livre nettoyé";
+  const w = $("#warn");
+  const bad = Object.entries(st.problems);
+  w.hidden = !bad.length;
+  w.innerHTML = bad.length ? `<b>Attention :</b> ${bad.length} fichier(s) ne sont plus du XML valide à cause de vos modifications (le livre risque de ne plus s'ouvrir) : ` +
+    bad.map(([n, m]) => `<a href="#" data-open="${esc(n)}">${esc(n.split("/").pop())}</a> <span class="muted">(${esc(m)})</span>`).join(", ") : "";
+  drawTree();
+  drawTool();
+}
+
+function drawTree() {
+  const groups = [["Chapitres (ordre de lecture)", (f) => f.chapter], ["Feuilles de style", (f) => f.kind === "css"], ["Métadonnées", (f) => f.kind === "meta"],
+                  ["Images et polices", (f) => f.kind === "image" || f.kind === "font"], ["Autres", (f) => !f.chapter && !["css", "meta", "image", "font"].includes(f.kind)]];
+  $("#tree").innerHTML = groups.map(([title, test]) => {
+    const list = shop.st.files.filter(test);
+    return list.length ? `<h4>${title} (${list.length})</h4>` + list.map((f) =>
+      `<div class="f ${f.changed ? "changed" : ""} ${f.removed ? "gone" : ""}" role="option" data-name="${esc(f.name)}" aria-selected="${f.name === shop.open}" title="${esc(f.name)}">
+        <span class="nm">${f.order ? f.order + ". " : ""}${esc(f.name.split("/").pop())}</span><span class="sz num">${size(f.size)}</span></div>`).join("") : "";
+  }).join("");
+}
+
+$("#tree").addEventListener("click", (e) => { const f = e.target.closest(".f"); if (f && !f.classList.contains("gone")) openName(f.dataset.name); });
+$("#warn").addEventListener("click", (e) => { const a = e.target.closest("a[data-open]"); if (a) { e.preventDefault(); openName(a.dataset.open); } });
+
+$("#score-box").addEventListener("click", (e) => { const a = e.target.closest("[data-xml-file]"); if (a) { e.preventDefault(); openName(a.dataset.xmlFile, +a.dataset.line, +a.dataset.column); } });
+
+// ---------------------------------------------------------------- the file viewer
+async function openName(name, line = 0, column = 0) {
+  if (shop.open && !(await leave())) return;
+  const f = await guard(() => api(`${BASE}/file?name=${encodeURIComponent(name)}`));
+  if (!f) return;
+  shop.open = name; shop.file = f; shop.text = lf(f.text ?? ""); shop.draft = null;
+  $("#vname").textContent = name;
+  $("#vtabs").hidden = false;
+  const isText = f.text !== null, isImage = f.kind === "image";
+  $$("#vtabs button").forEach((b) => (b.hidden = (!isText && b.dataset.v !== "prev") || (b.dataset.v === "text" && f.kind !== "html")));
+  if (shop.view === "text" && f.kind !== "html") shop.view = "src";
+  shop.view = isText ? (shop.view === "prev" && f.kind !== "html" ? "src" : shop.view) : "prev";
+  if (shop.view === "orig") shop.view = "src";
+  if (isImage) shop.view = "prev";
+  if (line && isText) shop.view = "src";
+  await showView();
+  drawTree();
+  if (line && isText) goToLine(line, column);
+}
+
+const leave = async () => !dirtyFile() || again("leave", "Modifications non gardées dans ce fichier : cliquez de nouveau pour les abandonner.");
+const dirtyFile = () => (shop.draft !== null && shop.draft !== shop.text)
+  || (shop.view === "text" && $$("#text-edit textarea").some((t) => t.value !== t.dataset.saved));
+
+async function showView() {
+  const f = shop.file, v = shop.view;
+  $$("#vtabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  const src = $("#src");
+  src.hidden = !(f.text !== null && (v === "src" || v === "orig"));
+  $("#prev").hidden = !(v === "prev" && f.kind !== "image" && f.kind !== "font");
+  $("#pic").hidden = !(v === "prev" && f.kind === "image");
+  $("#text-edit").hidden = v !== "text";
+  $("#fsave").hidden = !(f.text !== null && (v === "src" || (v === "prev" && shop.draft !== null))); $("#fsave").disabled = shop.draft === null || shop.draft === shop.text;
+  if (v === "src") { src.value = shop.draft ?? shop.text; src.readOnly = false; }
+  if (v === "text") drawTextEditor();
+  if (v === "orig") {
+    const o = await guard(() => api(`${BASE}/file?name=${encodeURIComponent(shop.open)}&original=true`));
+    src.value = o ? o.text ?? "" : ""; src.readOnly = true;
+  }
+  if (v === "prev") {
+    if (f.kind === "image") $("#pic").innerHTML = `<img alt="" src="${BASE}/raw/${shop.open.split("/").map(encodeURIComponent).join("/")}?t=${Date.now()}">`;
+    else if (f.kind === "html") {
+      // srcdoc works in WebKit too and lets us preview a source draft without discarding or saving it.
+      const doc = new DOMParser().parseFromString(shop.draft ?? shop.text, "text/html");
+      doc.querySelectorAll("base").forEach((b) => b.remove());
+      const base = doc.createElement("base"); base.href = new URL(`${BASE}/raw/${shop.open.split("/").map(encodeURIComponent).join("/")}`, location.origin).href;
+      const policy = doc.createElement("meta"); policy.httpEquiv = "Content-Security-Policy";
+      policy.content = `default-src 'none'; img-src ${location.origin} data:; style-src ${location.origin} 'unsafe-inline'; font-src ${location.origin} data:`;
+      doc.head.prepend(base); doc.head.prepend(policy);
+      const style = doc.createElement("style"); style.textContent = "html, body { overflow: auto !important; } body { color: #171717; background: white; } p { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }"; doc.head.append(style);
+      $("#prev").srcdoc = "<!doctype html>" + doc.documentElement.outerHTML;
+    } else { $("#prev").removeAttribute("srcdoc"); $("#prev").src = `${BASE}/raw/${shop.open.split("/").map(encodeURIComponent).join("/")}?t=${Date.now()}`; }
+  }
+}
+
+function drawTextEditor() {
+  const root = $("#text-edit");
+  root.innerHTML = `<p class="small muted">Corrigez le texte paragraphe par paragraphe. Les liens, les identifiants et les balises de mise en forme sont conservés. Chaque correction entre dans l’historique ; « Enregistrer le livre nettoyé » produit le nouvel EPUB.</p>
+    <div class="row"><button class="btn" id="merge-paragraphs" disabled>Réunir la sélection avec une espace</button><button class="btn" id="clear-paragraphs">Tout désélectionner</button><span id="merge-count" class="small muted" role="status">Cochez des paragraphes consécutifs.</span></div>
+    <div class="edit-head"><span>Texte actuel</span><span>Correction</span></div>`;
+  for (const p of shop.file.paragraphs || []) {
+    const row = document.createElement("div"); row.className = "edit-pair";
+    row.innerHTML = `<div><label class="small muted"><input type="checkbox" data-merge="${p.index}" aria-label="Sélectionner le paragraphe ${p.index + 1}"> §${p.index + 1}</label><div class="paragraph"></div></div><div><textarea spellcheck="true" aria-label="Corriger le paragraphe ${p.index + 1}"></textarea><div class="row"><button class="btn primary" disabled>Garder la correction</button><button class="btn">Annuler</button><span class="small" role="status"></span></div></div>`;
+    $(".paragraph", row).textContent = p.text;
+    const area = $("textarea", row), [save, cancel] = $$("button", row), status = $("[role=status]", row);
+    area.value = p.text; area.dataset.saved = p.text;
+    area.oninput = () => { save.disabled = area.value === area.dataset.saved; };
+    cancel.onclick = () => { area.value = area.dataset.saved; save.disabled = true; };
+    save.onclick = async () => {
+      if ($$("#text-edit textarea").some((other) => other !== area && other.value !== other.dataset.saved)) { status.textContent = "Gardez ou annulez les autres corrections avant celle-ci."; return; }
+      save.disabled = true;
+      try {
+        const top = root.scrollTop;
+        const st = await post(`${BASE}/paragraph`, { name: shop.open, index: p.index, expected: area.dataset.saved, text: area.value });
+        setState(st); await reloadFile(); root.scrollTop = top; toast("Correction gardée dans l’historique.");
+      } catch (e) { status.textContent = e.message; save.disabled = false; }
+    };
+    root.append(row);
+  }
+  const chosen = () => $$("[data-merge]:checked", root).map((c) => +c.dataset.merge);
+  const selection = () => { const n = chosen().length; $("#merge-paragraphs").disabled = n < 2; $("#merge-count").textContent = `${n} paragraphe(s) sélectionné(s)`; };
+  $$("[data-merge]", root).forEach((c) => (c.onchange = selection));
+  $("#clear-paragraphs").onclick = () => { $$("[data-merge]", root).forEach((c) => (c.checked = false)); selection(); };
+  $("#merge-paragraphs").onclick = () => guard(async () => {
+    if (dirtyFile()) return toast("Gardez ou annulez vos corrections avant de réunir les paragraphes.");
+    const indices = chosen(), top = root.scrollTop;
+    const st = await post(`${BASE}/paragraphs/merge`, { name: shop.open, indices, expected: indices.map((i) => shop.file.paragraphs[i].text) });
+    setState(st); await reloadFile(); root.scrollTop = top; toast("Paragraphes réunis avec une espace. Fusion annulable dans l’historique.");
+  });
+  if (!shop.file.paragraphs?.length) root.insertAdjacentHTML("beforeend", `<p class="muted">Aucun paragraphe de texte dans ce fichier. Utilisez l’aperçu pour les images ou la vue Source pour le code.</p>`);
+}
+
+$("#vtabs").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b || b.dataset.v === shop.view) return;
+  if (b.dataset.v === "text" && shop.draft !== null && shop.draft !== shop.text) { toast("Gardez les modifications de la source avant de passer à l’éditeur de texte."); return; }
+  if (shop.view === "text" && dirtyFile() && !again("leave", "Modifications non gardées dans ce fichier : cliquez de nouveau pour les abandonner.")) return;
+  shop.view = b.dataset.v; await showView();
+});
+
+$("#fsave").addEventListener("click", () => guard(async () => {
+  const st = await post(`${BASE}/file`, { name: shop.open, content: shop.draft ?? $("#src").value });
+  toast("Modification gardée dans l'historique."); setState(st); await reloadFile();
+}));
+$("#src").addEventListener("input", () => { shop.draft = $("#src").value; $("#fsave").disabled = shop.draft === shop.text; });
+
+async function reloadFile() {
+  if (!shop.open) return;
+  const f = await guard(() => api(`${BASE}/file?name=${encodeURIComponent(shop.open)}`));
+  if (!f) return;
+  shop.file = f; shop.text = lf(f.text ?? ""); shop.draft = null; await showView();
+}
+
+function goToLine(line, column = 0) {
+  const src = $("#src"); src.focus();
+  const lines = src.value.split("\n"); let pos = 0;
+  for (let i = 0; i < Math.min(line - 1, lines.length); i++) pos += lines[i].length + 1;
+  const at = pos + Math.min(column, (lines[line - 1] || "").length);
+  src.setSelectionRange(at, at + 1);
+  // Locate the character in the wrapped layout without changing the EPUB's physical line numbers.
+  const mirror = document.createElement("div"), computed = getComputedStyle(src), marker = document.createElement("span");
+  Object.assign(mirror.style, { position: "absolute", visibility: "hidden", pointerEvents: "none", left: "-10000px", top: "0", width: src.clientWidth + "px", boxSizing: "border-box", padding: computed.padding, font: computed.font, whiteSpace: "pre-wrap", overflowWrap: "anywhere", tabSize: computed.tabSize });
+  mirror.textContent = src.value.slice(0, at); marker.textContent = "|"; mirror.append(marker); document.body.append(mirror);
+  src.scrollTop = Math.max(0, marker.getBoundingClientRect().top - mirror.getBoundingClientRect().top - src.clientHeight / 3);
+  src.scrollLeft = 0; mirror.remove();
+  $("#vname").textContent = `${shop.open} — ligne ${line}, colonne ${column + 1}`;
+}
+
+// ---------------------------------------------------------------- tools
+$("#ttabs").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  shop.tool = b.dataset.t; drawTool();
+});
+
+function drawTool() {
+  $$("#ttabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === shop.tool)));
+  ({ clean: drawClean, find: drawFind, css: drawCss, log: drawLog })[shop.tool]();
+}
+
+// --- cleaners
+async function drawClean() {
+  const st = shop.st, p = $("#panel");
+  const checked = new Set($$("#panel .cl input[type=checkbox]").filter((c) => c.checked).map((c) => c.value));
+  if (!$("#panel .cl")) st.cleaners.filter((c) => c.default).forEach((c) => checked.add(c.id));
+  p.innerHTML = `<p class="muted small">Coche ce qui doit être nettoyé, regarde combien de changements chaque règle ferait, puis applique. Rien n'est écrit tant que tu n'as pas enregistré le livre.</p>
+    <div class="opt"><label><input type="radio" name="cscope" value="all" checked> Tout le livre</label>
+      <label><input type="radio" name="cscope" value="one" ${shop.open && shop.file?.kind === "html" ? "" : "disabled"}> Le chapitre ouvert seulement</label></div>` +
+    st.cleaners.map((c) => `<div class="cl"><input type="checkbox" value="${c.id}" id="cl-${c.id}" ${checked.has(c.id) ? "checked" : ""}>
+      <label for="cl-${c.id}"><b>${esc(c.label)}</b></label><span class="n ${shop.counts[c.id] ? "some" : ""}" data-n="${c.id}">${c.id in shop.counts ? nf.format(shop.counts[c.id]) : "…"}</span>
+      <span class="h">${esc(c.help)}</span></div>`).join("") +
+    `<div class="row"><button class="btn primary" id="capply">Appliquer les règles cochées</button><button class="btn" id="call">Tout cocher</button><button class="btn" id="cnone">Rien</button></div>`;
+  $("#call").onclick = () => { $$("#panel .cl input").forEach((c) => (c.checked = true)); };
+  $("#cnone").onclick = () => { $$("#panel .cl input").forEach((c) => (c.checked = false)); };
+  $$("input[name=cscope]").forEach((r) => r.addEventListener("change", previewCounts));
+  $("#capply").onclick = () => guard(async () => {
+    if (!(await leave())) return;
+    const ids = $$("#panel .cl input").filter((c) => c.checked).map((c) => c.value);
+    if (!ids.length) return toast("Coche au moins une règle.");
+    const st2 = await post(`${BASE}/clean`, { ids, files: cleanFiles() });
+    shop.counts = {}; toast("Nettoyage appliqué."); setState(st2); await reloadFile();
+  });
+  previewCounts();
+}
+const cleanFiles = () => ($("input[name=cscope]:checked")?.value === "one" ? [shop.open] : null);
+async function previewCounts() {
+  const ids = shop.st.cleaners.map((c) => c.id);
+  const r = await guard(() => post(`${BASE}/clean/preview`, { ids, files: cleanFiles() }));
+  if (!r || shop.tool !== "clean") return;
+  shop.counts = r.counts;
+  $$("#panel .n[data-n]").forEach((n) => { const c = r.counts[n.dataset.n] || 0; n.textContent = nf.format(c); n.classList.toggle("some", c > 0); });
+}
+
+// --- search / replace (grep-like, live)
+function drawFind() {
+  const st = shop.st, p = $("#panel"), keep = shop.q || {};
+  p.innerHTML = `<div class="row"><input type="text" id="q" placeholder="Chercher (expression régulière)" value="${esc(keep.pattern || "")}" autocomplete="off" spellcheck="false"></div>
+    <div class="row"><input type="text" id="rp" placeholder="Remplacer par ($1, \\n, \\t)" value="${esc(keep.replace || "")}" autocomplete="off" spellcheck="false"></div>
+    <div class="opt"><label><input type="checkbox" id="o-re" ${keep.regex === false ? "" : "checked"}> Regex</label><label><input type="checkbox" id="o-ic" ${keep.ignore_case ? "checked" : ""}> Ignorer la casse</label>
+      <label><input type="checkbox" id="o-ww" ${keep.whole_word ? "checked" : ""}> Mot entier</label><label title="Le point couvre aussi les sauts de ligne"><input type="checkbox" id="o-da" ${keep.dotall ? "checked" : ""}> . = tout</label></div>
+    <div class="row"><select id="sc" title="Où chercher"><option value="text">Texte des chapitres</option><option value="html">HTML des chapitres</option><option value="css">Feuilles de style</option><option value="meta">Métadonnées (OPF, NCX)</option><option value="all">Tous les fichiers texte</option></select>
+      <input type="text" id="fl" placeholder="Fichiers (ex. *chap1*.xhtml, vide = tous)" value="${esc(keep.files || "")}"></div>
+    <div class="row"><select id="rec"><option value="">Modèles : choisir…</option>${st.recipes.map((r, i) => `<option value="${i}">${esc(r.label)}</option>`).join("")}</select></div>
+    <div class="row"><button class="btn primary" id="rall" disabled>Remplacer partout</button><span class="muted small" id="rcount"></span></div>
+    <p class="muted small" id="hint">Dans « Texte », seul le texte entre les balises est parcouru ; une espace insécable s'écrit &amp;nbsp; ou \\u00a0. Dans « HTML », les balises comptent : <code>&lt;p&gt;</code> est cherchable.</p>
+    <div id="hits"></div>`;
+  $("#sc").value = keep.scope || "text";
+  ["#q", "#rp", "#fl"].forEach((s) => $(s).addEventListener("input", () => runSearch(true)));
+  ["#o-re", "#o-ic", "#o-ww", "#o-da", "#sc"].forEach((s) => $(s).addEventListener("change", () => runSearch(false)));
+  $("#rec").addEventListener("change", (e) => {
+    const r = st.recipes[+e.target.value]; if (!r) return;
+    $("#q").value = r.pattern; $("#rp").value = r.replace; $("#sc").value = r.scope; $("#o-re").checked = true; runSearch(false);
+  });
+  $("#rall").onclick = replaceAll;
+  if (keep.pattern) runSearch(false);
+}
+const readQuery = () => ({
+  pattern: $("#q").value, replace: $("#rp").value, regex: $("#o-re").checked, ignore_case: $("#o-ic").checked, whole_word: $("#o-ww").checked,
+  dotall: $("#o-da").checked, scope: $("#sc").value, files: $("#fl").value.split(",").map((s) => s.trim()).filter(Boolean),
+});
+function runSearch(debounce) {
+  clearTimeout(shop.timer);
+  shop.timer = setTimeout(async () => {
+    const q = readQuery(); shop.q = { ...q, files: $("#fl").value };
+    $("#rall").disabled = true;
+    if (!q.pattern) { $("#hits").innerHTML = ""; $("#rcount").textContent = ""; return; }
+    try {
+      const r = await post(`${BASE}/search`, { ...q, files: q.files.length ? q.files : null });
+      shop.hits = r; drawHits(r, q);
+    } catch (e) { $("#rcount").textContent = ""; $("#hits").innerHTML = `<p class="small" style="color:var(--danger)">${esc(e.message)}</p>`; }
+  }, debounce ? 250 : 0);
+}
+function drawHits(r, q) {
+  $("#rcount").textContent = r.total ? `${nf.format(r.total)} correspondance${r.total > 1 ? "s" : ""} dans ${r.files.length} fichier${r.files.length > 1 ? "s" : ""}` : "Aucune correspondance";
+  $("#rall").disabled = !r.total;
+  const shown = (s) => esc(s).replace(/\n/g, "↵").replace(/ /g, "␣");
+  $("#hits").innerHTML = r.files.map((f) => `<div class="grp" data-name="${esc(f.name)}">${esc(f.name.split("/").pop())} <small>${nf.format(f.count)}</small></div>` +
+    f.matches.map((m) => `<div class="hit" data-name="${esc(f.name)}" data-line="${m.line}"><span class="ln">${m.line}</span>${shown(m.before)}<mark>${shown(m.match)}</mark>${q.replace !== "" ? `<ins>→ ${shown(m.becomes)}</ins>` : ""}${shown(m.after)}</div>`).join("")).join("") +
+    (r.truncated ? `<p class="muted small">Seules les premières correspondances sont affichées ; le remplacement les traite toutes.</p>` : "");
+}
+$("#panel").addEventListener("click", async (e) => {
+  const h = e.target.closest(".hit,.grp"); if (!h) return;
+  const scope = $("#sc")?.value;
+  await openName(h.dataset.name, +h.dataset.line || 0);
+});
+function replaceAll() {
+  guard(async () => {
+    if (!(await leave())) return;
+    const q = readQuery(), n = shop.hits?.total;
+    if (!again("replace", `Remplacer ${nf.format(n)} occurrence(s) ? Cliquez de nouveau pour confirmer (annulable dans l'historique).`)) return;
+    const st = await post(`${BASE}/replace`, { ...q, files: q.files.length ? q.files : null, expected: n });
+    toast("Remplacement appliqué."); shop.counts = {}; setState(st); await reloadFile(); runSearch(false);
+  });
+}
+
+// --- style sheets
+function drawCss() {
+  const st = shop.st, sheets = st.files.filter((f) => f.kind === "css");
+  $("#panel").innerHTML = `<p class="muted small">Les feuilles de style du livre : ${sheets.length ? sheets.map((s) => `<a href="#" data-css="${esc(s.name)}">${esc(s.name.split("/").pop())}</a>`).join(", ") : "aucune (une sera créée)"}.
+    Ouvre-en une à gauche pour la modifier à la main, ou pars d'un modèle.</p>
+    <h3 class="s">Modèle de style</h3>
+    <div class="row"><select id="cp">${st.css_presets.map((c) => `<option value="${c.id}">${esc(c.label)}</option>`).join("")}</select></div>
+    <div class="opt"><label><input type="radio" name="cmode" value="replace" checked> Remplacer les feuilles existantes</label><label><input type="radio" name="cmode" value="append"> Ajouter à la fin</label></div>
+    <div class="row"><button class="btn primary" id="capplycss">Appliquer ce style</button></div>
+    <p class="muted small">Astuce : la règle « Styles incorporés » de l'onglet Nettoyer retire les <code>style="…"</code> qui contredisent la feuille de style.</p>`;
+  $("#capplycss").onclick = () => guard(async () => {
+    if (!(await leave())) return;
+    const st2 = await post(`${BASE}/css`, { preset: $("#cp").value, mode: $("input[name=cmode]:checked").value });
+    toast("Style appliqué."); setState(st2); await reloadFile();
+  });
+  $$("#panel a[data-css]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); shop.view = "src"; openName(a.dataset.css); }));
+}
+
+// --- history
+function describe(op) {
+  if (op.op === "clean") return `Nettoyage : ${op.ids.map((i) => shop.st.cleaners.find((c) => c.id === i)?.label || i).join(", ")}${op.files ? ` (${op.files.map((f) => f.split("/").pop()).join(", ")})` : ""}`;
+  if (op.op === "replace") return `Remplacement <code>${esc(op.pattern)}</code> → <code>${esc(op.replace)}</code> (${esc(op.scope)}${op.regex ? ", regex" : ""})`;
+  if (op.op === "file") return `Fichier modifié à la main : ${esc(op.name.split("/").pop())}`;
+  if (op.op === "css") return `Style « ${esc(shop.st.css_presets.find((c) => c.id === op.preset)?.label || op.preset)} » (${op.mode === "append" ? "ajouté" : "remplace"})`;
+  return esc(op.op);
+}
+function drawLog() {
+  const ops = shop.st.ops;
+  $("#panel").innerHTML = ops.length ? `<p class="muted small">Les modifications sont rejouées dans cet ordre sur l'original. Retirer une ligne l'annule.</p>` +
+    ops.map((o, i) => `<div class="op"><span>${i + 1}. ${describe(o)}</span><button data-drop="${i}" title="Annuler cette modification">Retirer</button><span class="muted small">${nf.format(o.count)} changement${o.count > 1 ? "s" : ""}</span></div>`).join("")
+    : `<p class="muted">Aucune modification pour l'instant. L'EPUB d'origine n'est jamais touché : l'enregistrement crée un nouveau fichier.</p>`;
+  $$("#panel button[data-drop]").forEach((b) => (b.onclick = () => guard(async () => {
+    if (!(await leave())) return;
+    const st = await api(`${BASE}/ops/${b.dataset.drop}`, { method: "DELETE" });
+    shop.counts = {}; setState(st); await reloadFile();
+  })));
+}
+
+// ---------------------------------------------------------------- saving
+$("#save").addEventListener("click", () => guard(async () => {
+  try {
+    const r = await post(`${BASE}/save`, { force: shop.forceSave });
+    fileId = String(r.file_id); BASE = `/api/atelier/${fileId}`; history.replaceState(null, "", "/atelier?f=" + fileId);
+    shop.forceSave = false; toast("Livre enregistré dans la bibliothèque."); $("#read").href = "/lire?f=" + r.file_id; $("#read").hidden = false;
+    setState(await api(BASE));
+  } catch (e) {
+    if (/XML valide/.test(e.message)) { shop.forceSave = true; $("#save").textContent = "Enregistrer quand même"; }
+    throw e;
+  }
+}));
+
+(async () => {
+  if (!fileId) { $("#vname").textContent = "Aucun livre choisi : ouvrez l'atelier depuis le lecteur."; return; }
+  $("#back").onclick = (e) => { e.preventDefault(); appGoBack("/livres"); };
+  const st = await guard(() => api(BASE));
+  if (!st) return;
+  if (st.output) { $("#read").href = "/lire?f=" + fileId; $("#read").hidden = false; }
+  setState(st);
+  const params = new URLSearchParams(location.search), wanted = params.get("name");
+  const first = st.files.find((f) => f.name === wanted) || st.files.find((f) => f.chapter);
+  if (first) openName(first.name, Math.max(0, +params.get("line") || 0), Math.max(0, +params.get("column") || 0));
+})();
+window.addEventListener("beforeunload", (e) => { if (dirtyFile()) { e.preventDefault(); e.returnValue = ""; } });
+</script>
+</body>
+</html>

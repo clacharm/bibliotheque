@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bibliothèque</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: system-ui, sans-serif; background: #1d1a16; color: #ece6dc; }
+      .box { text-align: center; max-width: 40rem; padding: 2rem; }
+      h1 { font-weight: 600; font-size: 1.5rem; margin: 0 0 .5rem; }
+      p { color: #b3a994; margin: .25rem 0; }
+      .spin { width: 28px; height: 28px; border: 3px solid #4a4237; border-top-color: #d6a85f; border-radius: 50%; margin: 1.5rem auto 0; animation: r 0.9s linear infinite; }
+      @keyframes r { to { transform: rotate(360deg); } }
+      pre { text-align: left; white-space: pre-wrap; font-size: 12px; background: #2a251e; padding: 1rem; border-radius: 6px; color: #f0a99b; display: none; }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h1>Bibliothèque de Cédric</h1>
+      <p>Démarrage du serveur local…</p>
+      <div class="spin" id="spin"></div>
+      <pre id="err"></pre>
+    </div>
+    <script>
+      // Appelé par l'app (Rust) si le serveur ne démarre pas.
+      window.biblioFailed = function (msg) {
+        document.getElementById('spin').style.display = 'none';
+        var e = document.getElementById('err');
+        e.style.display = 'block';
+        e.textContent = msg;
+      };
+    </script>
+  </body>
+</html>

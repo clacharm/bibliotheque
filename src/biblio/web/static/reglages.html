@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réglages</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .key { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .key h2 { font: 600 18px var(--serif); margin: 0; }
+  .key form { display: flex; gap: 8px; flex-wrap: wrap; grid-column: 1 / -1; }
+  .key input { flex: 1 1 320px; font-family: ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body data-page="reglages">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Réglages</h1>
+    <section class="key" id="maj" data-app="Bibliothèque">
+      <div><h2>Mise à jour</h2>
+        <div class="muted small">Compare cette version à la dernière publiée sur GitHub et, s'il y en a une plus récente, l'installe : paquet rpm sur Fedora (mot de passe administrateur demandé), application remplacée dans /Applications sur le Mac. L'application redémarre ensuite.</div></div>
+    </section>
+    <section class="key" id="library">
+      <div><h2>Emplacement de la bibliothèque</h2>
+        <div class="muted small">Le dossier « Bibliotheque_Cedric » sur cet ordinateur : le SSD, le dossier Dropbox... La base ne retient que des chemins relatifs à ce dossier ; pour changer de support, indiquer ici son nouvel emplacement. Ce réglage n'est pas partagé avec les autres machines.</div></div>
+      <div id="library-state"></div>
+      <form id="library-form" autocomplete="off">
+        <input id="library-path" placeholder="/Users/.../Dropbox/Bibliotheque_Cedric" aria-label="Emplacement de la bibliothèque">
+        <button class="btn primary">Utiliser ce dossier</button>
+      </form>
+      <div class="status small err" id="library-status"></div>
+    </section>
+    <section class="key" id="readonly">
+      <div><h2>Lecture seule</h2>
+        <div class="muted small">Pour un ordinateur de la famille qui partage le dossier Dropbox : la bibliothèque se parcourt, se lit et s'envoie vers une liseuse, mais rien ne peut être modifié, et cet ordinateur n'envoie jamais sa copie de la base sur Dropbox. C'est une protection contre les fausses manœuvres, pas un verrou : ce réglage se change ici.</div></div>
+      <p><label><input type="checkbox" id="ro-box" style="width:auto"> Cet ordinateur est en lecture seule</label> <span class="small muted" id="ro-status"></span></p>
+    </section>
+    <section class="key" id="opds">
+      <div><h2>Catalogue Wi-Fi (OPDS)</h2>
+        <div class="muted small">Pour lire la bibliothèque depuis une liseuse ou une appli (KOReader, Moon+ Reader, Boox, PocketBook...) sur le même Wi-Fi, sans câble : ajoutez l'adresse ci-dessous comme catalogue OPDS. Un petit serveur à part est ouvert sur le réseau local, uniquement quand vous l'activez. L'adresse contient un secret : ne la donnez qu'à vos appareils. La connexion n'est pas chiffrée, à n'utiliser que sur votre réseau.</div></div>
+      <div id="opds-state"></div>
+      <div id="opds-urls"></div>
+      <p><button class="btn primary" id="opds-toggle" type="button">...</button>
+        <button class="btn" id="opds-renew" type="button" hidden title="Les anciennes adresses cessent de fonctionner">Nouvelle adresse</button></p>
+      <div class="status small err" id="opds-status"></div>
+    </section>
+    <h2 id="keys-title" style="font:600 18px var(--serif);margin-top:28px">Clés des sources</h2>
+    <p class="lede">Clés pour les sources qui en demandent une. Elles sont gardées dans un fichier privé de l'ordinateur et ne sont jamais réaffichées en entier. Open Library, la BnF, arXiv, HAL, Crossref et AniList n'en demandent pas.</p>
+    <div id="keys"></div>
+    <p class="small muted" id="where"></p>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script src="/static/update.js"></script>
+<script>
+const KEY_LABELS = {
+  comicvine: ["ComicVine", "BD et comics, surtout en anglais. Clé gratuite, limitée à environ 200 requêtes par heure."],
+  googlebooks: ["Google Books", "Livres, avec résumés. Clé gratuite ; sans clé le quota partagé est presque toujours épuisé."],
+  openalex: ["OpenAlex", "Articles scientifiques et liens vers les versions libres. Clé gratuite."],
+  anthropic: ["Anthropic (IA)", "Pour les aides de l'IA : lire une page de titre, nettoyer les titres et auteurs, juger les propositions. Payante, à l'usage : le coût est affiché avant chaque envoi."],
+};
+const keyLabel = (name) => KEY_LABELS[name] || [name, ""];  // a key added to the server never blanks the list
+
+async function drawLibrary() {
+  const s = await api("/api/settings/library");
+  $("#library-path").value = s.path;
+  const ok = s.exists && s.sample && s.found === s.sample;
+  $("#library-state").innerHTML = `<span class="badge ${ok ? "ok" : "warn"}">${!s.exists ? "Dossier absent (disque branché ?)" : s.sample ? `${s.found} livres retrouvés sur ${s.sample} essayés` : "Base vide"}</span>`;
+}
+$("#ro-box").checked = window.READ_ONLY;
+$("#ro-box").addEventListener("change", async (e) => {
+  const st = $("#ro-status");
+  try {
+    await api("/api/settings/read-only", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read_only: e.target.checked }) });
+    st.textContent = "Enregistré, la page se recharge…"; setTimeout(() => location.reload(), 600);
+  } catch (err) { e.target.checked = !e.target.checked; st.textContent = err.message; }
+});
+$("#library-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const st = $("#library-status");
+  st.textContent = "Reconstruction de la base pour ce dossier, une minute environ...";
+  try {
+    await api("/api/settings/library", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: $("#library-path").value }) });
+    st.textContent = "";
+    await drawLibrary();
+  } catch (err) { st.textContent = err.message; }
+});
+
+let opdsOn = false;
+async function drawOpds() {
+  const s = await api("/api/opds");
+  opdsOn = s.enabled;
+  $("#opds-state").innerHTML = `<span class="badge ${s.running ? "ok" : "warn"}">${s.running ? "Catalogue ouvert sur le Wi-Fi" : s.enabled ? "Activé, mais le serveur ne répond pas" : "Désactivé"}</span>`;
+  $("#opds-urls").innerHTML = s.urls.length
+    ? `<p class="small muted">Adresse à saisir dans la liseuse (essayez la seconde si la première ne répond pas) :</p>` + s.urls.map((u) => `<p><code class="num" style="word-break:break-all">${esc(u)}</code> <button class="btn" type="button" data-copy="${esc(u)}">Copier</button></p>`).join("")
+    : s.enabled ? `<p class="small muted">Aucune adresse réseau trouvée : l'ordinateur est-il connecté au Wi-Fi ?</p>` : "";
+  $("#opds-toggle").textContent = s.enabled ? "Désactiver le catalogue" : "Activer le catalogue";
+  $("#opds-renew").hidden = !s.enabled;
+  $("#opds-status").textContent = s.error || "";
+}
+async function setOpds(body) {
+  try { await api("/api/opds", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); await drawOpds(); }
+  catch (e) { $("#opds-status").textContent = e.message; }
+}
+$("#opds-toggle").onclick = () => setOpds({ enabled: !opdsOn });
+$("#opds-renew").onclick = () => { if (confirm("Les appareils déjà configurés devront recevoir la nouvelle adresse. Continuer ?")) setOpds({ enabled: true, new_token: true }); };
+$("#opds").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-copy]");
+  if (b) navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = "Copié"; setTimeout(() => (b.textContent = "Copier"), 1500); });
+});
+drawOpds();
+
+async function draw() {
+  const s = await api("/api/settings");
+  $("#where").textContent = "Fichier : " + s.path;
+  $("#keys").innerHTML = Object.entries(s.keys).map(([name, k]) => `
+    <section class="key" data-name="${esc(name)}">
+      <div><h2>${esc(keyLabel(name)[0])}</h2><div class="muted small">${esc(keyLabel(name)[1])}</div></div>
+      <div>${k.set ? `<span class="badge ok">Enregistrée ${esc(k.hint)}</span>` : `<span class="badge warn">Pas de clé</span>`}</div>
+      <form autocomplete="off">
+        <input type="password" placeholder="${k.set ? "Remplacer la clé" : "Coller la clé ici"}" aria-label="Clé ${esc(keyLabel(name)[0])}">
+        <button class="btn primary">Enregistrer</button>
+        ${k.set ? `<button type="button" class="btn" data-clear>Supprimer</button>` : ""}
+        <a class="btn" href="${esc(k.get_url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Obtenir une clé</a>
+      </form>
+      <div class="status small err"></div>
+    </section>`).join("");
+}
+
+async function save(name, value, status) {
+  try { await api("/api/settings/" + name, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ value }) }); await draw(); }
+  catch (e) { status.textContent = e.message; }
+}
+
+$("#keys").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const sec = e.target.closest(".key"), v = $("input", sec).value.trim();
+  if (v) save(sec.dataset.name, v, $(".status", sec));
+});
+$("#keys").addEventListener("click", (e) => {
+  if (e.target.matches("[data-clear]")) { const sec = e.target.closest(".key"); save(sec.dataset.name, null, $(".status", sec)); }
+});
+draw();
+drawLibrary();
+</script>
+</body>
+</html>

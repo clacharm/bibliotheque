@@ -1,0 +1,19 @@
+{
+ "batchcomplete": "",
+ "query": {
+  "normalized": [
+   {
+    "from": "Peter_F._Hamilton",
+    "to": "Peter F. Hamilton"
+   }
+  ],
+  "pages": {
+   "248765": {
+    "pageid": 248765,
+    "ns": 0,
+    "title": "Peter F. Hamilton",
+    "extract": "Peter F. Hamilton, né le 2 mars 1960 dans le comté de Rutland du Royaume-Uni, est un écrivain de science-fiction britannique, surtout connu pour ses œuvres de space opera.\nThe Suspect Genome, inédit en France, a remporté le prix British Science Fiction de la meilleure fiction courte 2000. Dragon déchu a été nommé pour le prix Arthur-C.-Clarke 2002.\nEn 2008, l'éditeur britannique Pan Macmillan annonce que ses dix premiers romans se sont vendus à près de deux millions d'exemplaires dans le monde."
+   }
+  }
+ }
+}

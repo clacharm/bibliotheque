@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formats de livres</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .doc { max-width: 1000px; line-height: 1.55; }
+  .doc h2 { font: 600 22px var(--serif); margin: 38px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .doc h3 { font: 600 16px var(--serif); margin: 22px 0 4px; }
+  .doc p, .doc li { font-size: 15px; } .doc li { margin: 3px 0; }
+  .doc table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 10px 0; }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; }
+  .doc th { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .doc pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: 10px 12px; border-radius: 8px; overflow: auto; font-size: 12.5px; line-height: 1.45; }
+  .doc code { font-size: 12.5px; }
+  .doc .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); margin-left: 4px; white-space: nowrap; }
+  .doc .tag.ok { border-color: #2e7d32; color: #2e7d32; } .doc .tag.mid { border-color: #b8860b; color: #b8860b; } .doc .tag.no { border-color: #c0392b; color: #c0392b; }
+  .doc .toc { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+  .doc .note { padding: 9px 13px; border-left: 4px solid #2f6fb3; background: color-mix(in srgb, #2f6fb3 9%, transparent); border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14.5px; }
+  .doc .note.warn { border-left-color: #b8860b; background: color-mix(in srgb, #b8860b 10%, transparent); }
+  .doc .card { border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px 12px; margin: 14px 0; }
+  .doc .card h3 { margin-top: 12px; font-size: 18px; }
+  .doc .pros { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; } .doc .pros ul { margin: 2px 0; padding-left: 18px; }
+  .doc details { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; margin: 6px 0; } .doc summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  .doc dt { font-weight: 600; margin-top: 8px; } .doc dd { margin: 0 0 0 16px; font-size: 14.5px; }
+  @media (max-width: 760px) { .doc .pros { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="formats">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main class="doc">
+    <h1>Formats de livres et de BD</h1>
+    <p class="lede">Un guide pour comprendre ce qu'il y a <i>dans</i> un fichier de livre : comment il est fabriqué, pourquoi il s'ouvre ou ne s'ouvre pas, ce que l'application sait en faire et comment passer d'un format à un autre.</p>
+    <nav class="toc" aria-label="Sommaire">
+      <a href="#bases">1. Les bases</a><a href="#histoire">2. Histoire</a><a href="#choisir">3. Quel format choisir</a><a href="#reconnaitre">4. Reconnaître un format</a><a href="#epub">5. EPUB</a><a href="#kindle">6. AZW3, MOBI, KFX</a>
+      <a href="#pdf">7. PDF</a><a href="#autres">8. DJVU, CHM, FB2…</a><a href="#bd">9. BD : CBZ, CBR…</a><a href="#outils">10. Outils</a><a href="#recettes">11. Conversions pas à pas</a>
+      <a href="#appli">12. Dans l'application</a><a href="#drm">13. DRM et légalité</a><a href="#faq">14. Questions fréquentes</a><a href="#glossaire">15. Glossaire</a>
+    </nav>
+
+    <h2 id="bases">1. Les bases : qu'est-ce qu'un livre numérique ?</h2>
+    <p>Un fichier de livre, c'est <b>un contenant</b> (le fichier) et <b>un contenu</b> (du texte, des images, des informations sur le livre). Les formats diffèrent par la façon d'emballer ce contenu. Pour s'y retrouver, il suffit de distinguer trois grandes familles :</p>
+    <table>
+      <tr><th>Famille</th><th>Principe</th><th>Exemples</th><th>Comme…</th></tr>
+      <tr><td><b>Texte « fluide »</b> (reflowable)</td><td>Le texte est stocké sans mise en page figée : la liseuse découpe les pages selon la taille de l'écran et de la police choisie.</td><td>EPUB, AZW3, MOBI, FB2</td><td>une page web : elle s'adapte à la fenêtre</td></tr>
+      <tr><td><b>Pages figées</b></td><td>Chaque page est dessinée une fois pour toutes (texte, images, positions). On ne change ni la taille ni la police sans tout casser.</td><td>PDF, DJVU, EPUB « mise en page fixe »</td><td>une photocopie ou une feuille imprimée</td></tr>
+      <tr><td><b>Pages-images</b></td><td>Le livre n'est qu'une suite d'images, une par page, rangées dans une archive.</td><td>CBZ, CBR, CB7</td><td>un album de photos</td></tr>
+    </table>
+    <div class="note"><b>Conteneur et contenu.</b> La plupart des formats sont en fait une <b>archive</b> (comme un ZIP) qui range des fichiers : de petites pages web, des images, une feuille de style, un fichier d'information. Savoir cela vous permet d'ouvrir un EPUB ou un CBZ avec un simple outil d'archive pour regarder à l'intérieur, et de comprendre ce qui se passe quand « le fichier est corrompu » : le plus souvent l'archive est <i>coupée</i> (téléchargement interrompu) ou il y manque des morceaux.</div>
+    <h3>L'extension ne prouve rien</h3>
+    <p>Le « .epub » à la fin du nom n'est qu'une étiquette que n'importe qui peut changer. Ce qui compte, c'est le début du fichier (sa « signature », voir <a href="#reconnaitre">section 4</a>). C'est pourquoi l'import de cette application regarde l'intérieur : il a déjà trouvé des pages web enregistrées sous le nom « .epub » (le site avait renvoyé une erreur), des livres audio zippés renommés en EPUB, des BD RAR nommées « .cbz »…</p>
+
+    <h2 id="histoire">2. Un peu d'histoire : pourquoi tant de formats ?</h2>
+    <p>Il n'y a pas « un » livre numérique mais des dizaines de formats parce que chacun est né d'un besoin et d'une entreprise différents, à des époques où les écrans, les connexions et les usages n'avaient rien à voir. Trois fils conducteurs expliquent presque tout :</p>
+    <ul><li><b>Imprimer à l'identique</b> (PDF, 1993) : on veut que le document sorte pareil sur n'importe quelle imprimante ou écran.</li>
+      <li><b>Lire sur un petit appareil</b> (Palm, MOBI, Kindle, EPUB) : le texte doit s'adapter à l'écran ; chaque fabricant a d'abord créé son format, puis l'industrie a fini par s'accorder sur un standard ouvert, l'EPUB.</li>
+      <li><b>Partager des scans</b> (DJVU, CBZ/CBR) : des lecteurs passionnés ont inventé des formats simples, souvent de simples archives d'images, bien avant les éditeurs.</li></ul>
+    <table>
+      <tr><th>Date</th><th>Événement</th><th>Ce que cela a changé</th></tr>
+      <tr><td>1971</td><td>Michael Hart lance le <b>projet Gutenberg</b> et saisit le premier livre numérique, en texte brut.</td><td>l'idée même du livre électronique ; le « .txt » reste le plus petit dénominateur commun.</td></tr>
+      <tr><td>1993</td><td>Adobe publie le <b>PDF</b> avec Acrobat.</td><td>un document qui s'affiche et s'imprime de la même façon partout. Devient une norme ISO en 2008 (PDF 2.0 en 2017).</td></tr>
+      <tr><td>1996-1999</td><td>Les laboratoires AT&amp;T mettent au point le <b>DjVu</b>.</td><td>les scans de livres deviennent assez légers pour être partagés sur les connexions de l'époque.</td></tr>
+      <tr><td>1997</td><td>Microsoft crée l'aide HTML compilée (<b>CHM</b>), livrée avec Windows 98.</td><td>des milliers de manuels techniques circulent dans ce format.</td></tr>
+      <tr><td>1998-1999</td><td>Premières liseuses (Rocket eBook, SoftBook) et premier standard <b>Open eBook (OEB)</b>.</td><td>l'ancêtre direct de l'EPUB : « un livre = des pages XHTML + un fichier qui les ordonne ».</td></tr>
+      <tr><td>2000</td><td>Naissance de <b>Mobipocket</b> (société française) ; Microsoft sort le <b>LIT</b> pour son lecteur.</td><td>le MOBI équipe les PDA et les assistants Palm de l'époque.</td></tr>
+      <tr><td>début des années 2000</td><td>Le logiciel de lecture <b>CDisplay</b> popularise les archives d'images : <b>CBZ</b> (ZIP) et <b>CBR</b> (RAR).</td><td>le scan de BD par des amateurs devient un format de fait, sans aucune norme officielle.</td></tr>
+      <tr><td>2004</td><td>Le format russe <b>FictionBook 2 (FB2)</b>.</td><td>un livre dans un seul fichier XML, très répandu à l'est.</td></tr>
+      <tr><td>2005</td><td><b>Amazon rachète Mobipocket.</b></td><td>le MOBI devient la base des futurs formats Kindle.</td></tr>
+      <tr><td>2007</td><td><b>EPUB 2</b> approuvé par l'IDPF (septembre) ; Amazon lance le <b>Kindle</b> et l'<b>AZW</b> (novembre).</td><td>la scission qui dure encore : l'écosystème ouvert (EPUB) d'un côté, Amazon de l'autre.</td></tr>
+      <tr><td>vers 2009</td><td><b>ComicRack</b> propose le fichier <code>ComicInfo.xml</code>.</td><td>les BD peuvent enfin porter série, numéro, scénariste dans l'archive.</td></tr>
+      <tr><td>2011</td><td><b>EPUB 3</b> (HTML5, CSS3, audio, mise en page fixe) ; Amazon présente le <b>KF8</b> / <b>AZW3</b> avec le Kindle Fire.</td><td>les deux camps adoptent le HTML5 : EPUB et AZW3 deviennent très proches dans leur contenu.</td></tr>
+      <tr><td>vers 2015</td><td>Amazon introduit le <b>KFX</b>.</td><td>meilleure typographie sur Kindle, mais format fermé et presque toujours protégé.</td></tr>
+      <tr><td>2017</td><td>L'IDPF fusionne avec le <b>W3C</b>, qui reprend l'EPUB.</td><td>l'EPUB est désormais maintenu avec le web (EPUB 3.2 en 2019, <b>3.3 en 2023</b>).</td></tr>
+      <tr><td>2022</td><td>Amazon accepte l'<b>EPUB</b> dans « Envoyer vers Kindle » et abandonne l'envoi de MOBI.</td><td>après quinze ans, l'EPUB devient le format commun, même pour un Kindle.</td></tr>
+    </table>
+    <div class="note"><b>À retenir.</b> Le MOBI est un <i>ancêtre</i> : l'AZW3 en est la version moderne et l'EPUB le standard qui a gagné. Le CBZ/CBR est resté un usage de passionnés, sans standard officiel. Le PDF, lui, n'a jamais été fait pour la lecture sur petit écran, d'où des conversions toujours imparfaites.</div>
+
+    <h2 id="choisir">3. Quel format choisir ?</h2>
+    <table>
+      <tr><th>Vous voulez…</th><th>Prenez</th><th>Pourquoi</th></tr>
+      <tr><td>Un roman à lire sur liseuse, tablette ou téléphone</td><td><b>EPUB</b></td><td>texte fluide, standard ouvert, accepté par presque tout (Kobo, Apple Books, Google Play Books, Kindle via « Envoyer vers Kindle »).</td></tr>
+      <tr><td>Un livre pour une liseuse Kindle</td><td><b>EPUB</b> (envoi par e-mail ou appli) ou <b>AZW3</b></td><td>Amazon accepte l'EPUB depuis 2022 et le convertit ; l'AZW3 est l'ancien chemin.</td></tr>
+      <tr><td>Garder un livre toute une vie, le corriger, en faire la sauvegarde</td><td><b>EPUB</b></td><td>ouvert, documenté, modifiable avec des outils gratuits, métadonnées standard.</td></tr>
+      <tr><td>Un manuel technique, un article, un livre très illustré avec mise en page précise</td><td><b>PDF</b></td><td>la mise en page ne bouge pas, les schémas et formules restent exacts.</td></tr>
+      <tr><td>Un livre ancien scanné</td><td><b>PDF</b> (avec OCR) ou <b>DJVU</b></td><td>le DJVU est bien plus léger pour des scans ; le PDF avec texte reconnu permet de chercher dans le texte.</td></tr>
+      <tr><td>Une BD ou un manga</td><td><b>CBZ</b></td><td>un simple ZIP d'images : lisible partout, réparable, sans outil propriétaire.</td></tr>
+      <tr><td>Une BD sur liseuse Kindle ou Kobo</td><td>EPUB mise en page fixe, ou CBZ via Kindle Comic Converter</td><td>images adaptées à la taille de l'écran.</td></tr>
+    </table>
+
+    <h2 id="reconnaitre">4. Reconnaître un format sans se fier au nom</h2>
+    <p>Les premiers octets d'un fichier forment une <b>signature</b> (« nombre magique »). Voici celles que l'application vérifie quand elle diagnostique un livre :</p>
+    <table>
+      <tr><th>Début du fichier</th><th>Format réel</th><th>Utilisé par</th></tr>
+      <tr><td><code>PK\x03\x04</code> (lettres « PK »)</td><td>archive ZIP</td><td>EPUB, CBZ, DOCX, ZIP…</td></tr>
+      <tr><td><code>Rar!</code></td><td>archive RAR</td><td>CBR</td></tr>
+      <tr><td><code>7z</code> + <code>BC AF 27 1C</code></td><td>archive 7-Zip</td><td>CB7</td></tr>
+      <tr><td><code>%PDF-</code></td><td>PDF</td><td>PDF</td></tr>
+      <tr><td><code>AT&amp;TFORM</code></td><td>DjVu</td><td>DJVU</td></tr>
+      <tr><td><code>BOOKMOBI</code> à l'octet 60</td><td>base Palm Mobipocket</td><td>MOBI, AZW, AZW3</td></tr>
+      <tr><td><code>ITSF</code></td><td>aide Windows compilée</td><td>CHM</td></tr>
+      <tr><td><code>&lt;?xml</code> … <code>&lt;FictionBook</code></td><td>XML FictionBook</td><td>FB2</td></tr>
+      <tr><td><code>&lt;!DOCTYPE html</code> ou <code>&lt;html</code></td><td><b>une page web</b></td><td>ce n'est pas un livre : le site a renvoyé une erreur ou une page de connexion</td></tr>
+      <tr><td>que des zéros, ou 0 octet</td><td>rien</td><td>copie ratée (téléchargement ou synchronisation Dropbox interrompus)</td></tr>
+    </table>
+    <p class="small">Sur le Mac : <code>file livre.epub</code> donne le vrai type ; <code>xxd -l 16 livre.epub</code> montre les premiers octets.</p>
+
+    <h2 id="epub">5. EPUB</h2>
+    <div class="card">
+      <h3>EPUB <span class="tag ok">format de référence de cette bibliothèque</span></h3>
+      <p><b>Histoire.</b> Standard ouvert né en 2007 (IDPF, aujourd'hui W3C). Versions : EPUB 2 (2007), EPUB 3 (2011), EPUB 3.3 (2023). Un EPUB est un <b>site web empaqueté</b> : des pages XHTML, une feuille de style CSS, des images, le tout dans un ZIP, avec un fichier qui dit comment les ordonner.</p>
+      <div class="pros"><div><b>Points forts</b><ul><li>standard ouvert, sans licence ;</li><li>texte fluide : police, taille, marges au choix ;</li><li>métadonnées riches (titre, auteur, série, ISBN…) ;</li><li>lisible et modifiable avec des outils gratuits.</li></ul></div>
+      <div><b>Limites</b><ul><li>mise en page complexe moins fidèle qu'un PDF ;</li><li>qualité très variable selon qui l'a fabriqué ;</li><li>Amazon ne le lit nativement que depuis peu.</li></ul></div></div>
+      <h3>Comment un EPUB est construit</h3>
+<pre>livre.epub  (c'est un ZIP)
+├── mimetype                    texte « application/epub+zip », SANS compression, en PREMIER dans l'archive
+├── META-INF/
+│   └── container.xml           indique où se trouve le fichier OPF (le « sommaire technique »)
+└── OEBPS/                      (le nom du dossier est libre : OPS, EPUB, text…)
+    ├── content.opf             le cœur du livre (voir plus bas)
+    ├── toc.ncx  ou  nav.xhtml  table des matières (EPUB 2 : toc.ncx ; EPUB 3 : nav.xhtml)
+    ├── chapitre1.xhtml         le texte, en général un fichier par chapitre
+    ├── chapitre2.xhtml
+    ├── style.css               la mise en forme
+    └── images/
+        ├── couverture.jpg
+        └── fig1.png</pre>
+      <h3>Les deux fichiers clés, en vrai</h3>
+      <p><code>META-INF/container.xml</code> : le point d'entrée. Un lecteur l'ouvre en premier.</p>
+<pre>&lt;?xml version="1.0"?&gt;
+&lt;container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"&gt;
+  &lt;rootfiles&gt;
+    &lt;rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/&gt;
+  &lt;/rootfiles&gt;
+&lt;/container&gt;</pre>
+      <p><code>content.opf</code> : trois blocs à connaître.</p>
+<pre>&lt;package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"&gt;
+  &lt;metadata xmlns:dc="http://purl.org/dc/elements/1.1/"&gt;      <i>← la fiche d'identité</i>
+    &lt;dc:title&gt;Dune&lt;/dc:title&gt;
+    &lt;dc:creator&gt;Frank Herbert&lt;/dc:creator&gt;
+    &lt;dc:language&gt;fr&lt;/dc:language&gt;
+    &lt;dc:identifier id="id"&gt;urn:isbn:9782266320481&lt;/dc:identifier&gt;
+    &lt;meta name="calibre:series" content="Dune"/&gt;            <i>← la série (convention Calibre)</i>
+    &lt;meta name="calibre:series_index" content="1"/&gt;
+  &lt;/metadata&gt;
+  &lt;manifest&gt;                                                  <i>← l'inventaire : TOUS les fichiers du livre</i>
+    &lt;item id="c1" href="chapitre1.xhtml" media-type="application/xhtml+xml"/&gt;
+    &lt;item id="css" href="style.css" media-type="text/css"/&gt;
+    &lt;item id="cover" href="images/couverture.jpg" media-type="image/jpeg" properties="cover-image"/&gt;
+  &lt;/manifest&gt;
+  &lt;spine&gt;                                                     <i>← l'ordre de lecture</i>
+    &lt;itemref idref="c1"/&gt;&lt;itemref idref="c2"/&gt;
+  &lt;/spine&gt;
+&lt;/package&gt;</pre>
+      <div class="note">C'est ce <b>manifest</b> que l'application compare à l'archive : si un fichier annoncé manque, le livre est incomplet (par exemple un chapitre perdu à cause d'un téléchargement partiel).</div>
+      <h3>Regarder dans un EPUB à la main</h3>
+<pre>unzip -l livre.epub                 # liste le contenu
+unzip -p livre.epub META-INF/container.xml
+unzip -p livre.epub OEBPS/content.opf | head -40</pre>
+      <h3>Variantes</h3>
+      <ul><li><b>EPUB à mise en page fixe</b> (<code>rendition:layout = pre-paginated</code>) : chaque page est positionnée comme un PDF. Utilisé pour BD, albums jeunesse, livres de cuisine.</li>
+        <li><b>EPUB 3 avec audio</b> (« media overlays », fichiers SMIL) : texte synchronisé avec une voix.</li>
+        <li><b>EPUB « déguisé »</b> : un ZIP quelconque ou une archive de MP3 renommés .epub. Sans <code>container.xml</code>, ce n'est pas un EPUB.</li></ul>
+      <h3>Ce qui peut mal tourner</h3>
+      <ul><li><b>Archive coupée</b> : l'index du ZIP est à la <i>fin</i> du fichier ; si le téléchargement s'arrête avant, le ZIP est illisible. L'outil « Réparer » récupère les morceaux restants.</li>
+        <li><b>Fichiers abîmés</b> à l'intérieur (somme de contrôle CRC fausse).</li>
+        <li><b>Texte trop long ou trop lourd</b> : un EPUB de 200 Mo contient presque toujours autre chose que du texte (images énormes, audio, vidéo).</li>
+        <li><b>OCR de mauvaise qualité</b> : mots mal reconnus, retours à la ligne en plein milieu des phrases (« Corriger le texte » et l'Atelier EPUB traitent cela).</li></ul>
+    </div>
+
+    <h2 id="kindle">6. AZW3, MOBI, KFX : les formats Kindle</h2>
+    <div class="card">
+      <h3>MOBI, AZW, AZW3 (KF8), KFX</h3>
+      <p><b>Histoire en bref.</b> Le <b>MOBI</b> (Mobipocket, ~2000) a été racheté par Amazon, qui en a tiré l'<b>AZW</b> (même format, avec DRM possible), puis l'<b>AZW3</b> (= <b>KF8</b>, « Kindle Format 8 », 2011) qui accepte le HTML5 et le CSS3, puis le <b>KFX</b> (~2015), un format maison très différent et le plus souvent protégé.</p>
+      <h3>Structure de MOBI / AZW3</h3>
+      <p>Le fichier est une <b>base de données Palm (PDB)</b> : au lieu de dossiers et de fichiers comme dans un ZIP, il est découpé en « enregistrements » numérotés, avec un index au début.</p>
+<pre>livre.azw3 / livre.mobi
+├── en-tête PDB            nom du livre (32 octets), nombre d'enregistrements, type « BOOKMOBI »
+├── enregistrement 0       en-tête PalmDOC + en-tête MOBI + blocs « EXTH » :
+│                          titre, auteur, éditeur, ISBN, date, langue, n° de la couverture…
+├── enregistrements texte  le texte HTML, compressé (PalmDOC ou Huffman/CDIC)
+├── enregistrements image  JPEG / PNG / GIF, dont la couverture
+├── (AZW3 / KF8)           un second « livre » dans le même fichier : HTML5 + CSS3 découpés en
+│                          fragments, table des matières NCX, index de saut
+└── marques de fin (FLIS, FCIS, EOF)</pre>
+      <table>
+        <tr><th>Format</th><th>Contenu</th><th>À savoir</th></tr>
+        <tr><td>MOBI (MOBI6)</td><td>HTML simplifié</td><td>pas de CSS moderne, mise en forme sommaire. Un .mobi récent embarque souvent un KF8 en plus.</td></tr>
+        <tr><td>AZW3 (KF8)</td><td>HTML5 + CSS3</td><td>le meilleur format Kindle sans DRM ; se convertit presque sans perte en EPUB.</td></tr>
+        <tr><td>AZW</td><td>MOBI Amazon, souvent protégé</td><td>l'extension des anciens achats Kindle.</td></tr>
+        <tr><td>KFX</td><td>format Amazon actuel (données binaires « Ion »)</td><td>outils spéciaux nécessaires ; les achats sont généralement protégés par DRM.</td></tr>
+      </table>
+      <div class="pros"><div><b>Points forts</b><ul><li>fonctionne sur tous les Kindle ;</li><li>AZW3 : bonne typographie.</li></ul></div>
+      <div><b>Limites</b><ul><li>format propriétaire, peu d'outils d'édition ;</li><li>peu de lecteurs hors Kindle (Kobo ne les lit pas) ;</li><li>métadonnées moins faciles à corriger que dans un EPUB.</li></ul></div></div>
+      <div class="note"><b>Vous avez des AZW3 ?</b> Pas de problème : l'application les importe, les classe et les lit (elle les convertit en EPUB une fois et garde le résultat en cache). Pour corriger leurs métadonnées, les renommer proprement ou les passer sur une autre liseuse, convertissez-les en EPUB (section <a href="#recettes">11</a>) : la conversion AZW3 → EPUB est presque sans perte.</div>
+    </div>
+
+    <h2 id="pdf">7. PDF</h2>
+    <div class="card">
+      <h3>PDF (Portable Document Format)</h3>
+      <p>Créé par Adobe en 1993, norme ISO 32000. Il décrit <b>exactement où se place chaque lettre et chaque image</b> sur chaque page, donc le rendu est identique partout. C'est sa force (manuels, schémas, formules) et sa faiblesse (illisible sur un petit écran sans zoom).</p>
+<pre>%PDF-1.7                        ← en-tête (la signature)
+1 0 obj … endobj                ← objets : pages, polices, images, flux de texte compressés
+2 0 obj … endobj
+xref                            ← table qui dit où commence chaque objet
+trailer &lt;&lt; /Root 1 0 R &gt;&gt;       ← point d'entrée
+startxref 123456
+%%EOF                           ← marque de fin : si elle manque, le fichier est COUPÉ</pre>
+      <ul><li><b>PDF « texte »</b> : le texte est sélectionnable et on peut chercher dedans.</li>
+        <li><b>PDF « scan »</b> : une photo par page, sans texte. L'<b>OCR</b> (reconnaissance de caractères) peut ajouter une couche de texte invisible, ce qui permet la recherche (<code>ocrmypdf</code>).</li>
+        <li><b>Protégés par mot de passe</b> : ne s'ouvrent pas sans lui.</li></ul>
+      <div class="note warn">Convertir un PDF en EPUB est un pari : colonnes, notes de bas de page, tableaux et en-têtes se mélangent. Pour un roman en une colonne, c'est correct ; pour un manuel, gardez le PDF.</div>
+    </div>
+
+    <h2 id="autres">8. Autres formats : DJVU, CHM, FB2 et compagnie</h2>
+    <table>
+      <tr><th>Format</th><th>Comment c'est fait</th><th>À savoir</th></tr>
+      <tr><td><b>DJVU</b></td><td>conteneur IFF. Pour chaque page : un masque noir/blanc du texte (JB2), un fond en couleur très compressé (IW44) et parfois une couche de texte OCR.</td><td>conçu pour les scans : 3 à 10 fois plus léger qu'un PDF image. Lu ici page par page. Conversion : <code>ddjvu</code> (djvulibre).</td></tr>
+      <tr><td><b>CHM</b></td><td>aide Windows compilée (signature ITSF) : des pages HTML compressées (LZX) avec un index.</td><td>fréquent pour les manuels techniques des années 1990-2000. L'application le décompresse pour le lire comme un petit site.</td></tr>
+      <tr><td><b>Manuel (PDF en sections)</b> <code>.manuel.zip</code></td><td>un ZIP qui range les PDF d'un même manuel (un par chapitre ou par section), dans l'ordre de lecture, avec un fichier <code>manifest.json</code> : titre, marque, modèle, nom de chaque section et empreinte du PDF d'origine.</td><td>format de cette bibliothèque et du Garage (outil <code>pdfbundle</code>). Un seul livre dans la bibliothèque ; le lecteur montre une section à la fois ; une liseuse reçoit un seul PDF avec un signet par section. Ce n'est pas une archive à déplier : l'import le garde tel quel.</td></tr>
+      <tr><td><b>FB2</b></td><td>un <b>seul fichier XML</b> (FictionBook) ; les images sont intégrées en texte base64.</td><td>très répandu dans le monde russophone. <code>.fb2.zip</code> = FB2 compressé. Se convertit bien en EPUB.</td></tr>
+      <tr><td><b>TXT, HTML, RTF, DOCX</b></td><td>texte brut ou document bureautique (le DOCX est un ZIP de XML).</td><td>à convertir en EPUB pour les ranger avec les autres.</td></tr>
+      <tr><td><b>LIT, PDB, LRF, RB</b></td><td>anciens formats (Microsoft Reader, Palm, Sony, Rocket eBook).</td><td>obsolètes ; Calibre sait encore les lire.</td></tr>
+      <tr><td><b>ZIP, 7Z, RAR</b></td><td>archives.</td><td>les ZIP déposés dans le dossier d'import sont dépliés automatiquement ; seuls les livres en sont extraits (sauf les <code>.manuel.zip</code>, qui sont des livres).</td></tr>
+    </table>
+
+    <h2 id="bd">9. BD, comics et mangas</h2>
+    <p>Une BD numérique est (presque) toujours <b>une archive d'images</b>, une image par page. Le lecteur les affiche dans l'ordre alphabétique des noms de fichiers ; c'est pourquoi les pages sont nommées <code>001.jpg</code>, <code>002.jpg</code>… avec des zéros devant (sinon <code>page10</code> passerait avant <code>page2</code>).</p>
+    <table>
+      <tr><th>Format</th><th>Archive</th><th>À savoir</th></tr>
+      <tr><td><b>CBZ</b></td><td>ZIP</td><td>le plus pratique : lisible partout, modifiable avec n'importe quel outil d'archive. <span class="tag ok">recommandé</span></td></tr>
+      <tr><td><b>CBR</b></td><td>RAR</td><td>RAR est un format propriétaire : seul WinRAR sait en créer, mais beaucoup d'outils savent en lire (<code>bsdtar</code>, <code>unar</code>). Certains « .cbr » sont en réalité des ZIP, et certains « .cbz » des RAR.</td></tr>
+      <tr><td><b>CB7</b></td><td>7-Zip</td><td>meilleure compression, plus rare.</td></tr>
+      <tr><td><b>CBT</b></td><td>TAR</td><td>très rare.</td></tr>
+      <tr><td><b>PDF</b></td><td>une image (ou du vectoriel) par page</td><td>courant pour les albums récents ; lourd.</td></tr>
+      <tr><td><b>EPUB mise en page fixe</b></td><td>ZIP d'XHTML + images</td><td>pour liseuses et tablettes.</td></tr>
+      <tr><td><b>AZW3 / KFX comics</b></td><td>Kindle</td><td>produits par Kindle Comic Converter pour les liseuses Kindle.</td></tr>
+    </table>
+    <h3>À l'intérieur d'un CBZ</h3>
+<pre>serie_tome03.cbz  (ZIP)
+├── ComicInfo.xml     facultatif : série, numéro, titre, scénariste, résumé… (norme ComicRack)
+├── 0001.jpg          couverture
+├── 0002.jpg          page 2
+├── …
+└── 0048.jpg          dernière page
+    (à ignorer : dossier __MACOSX, fichiers .DS_Store, Thumbs.db)</pre>
+    <p><code>ComicInfo.xml</code> en vrai :</p>
+<pre>&lt;ComicInfo&gt;
+  &lt;Series&gt;Valérian&lt;/Series&gt;  &lt;Number&gt;3&lt;/Number&gt;  &lt;Title&gt;Le Pays sans étoile&lt;/Title&gt;
+  &lt;Writer&gt;Pierre Christin&lt;/Writer&gt;  &lt;Penciller&gt;Jean-Claude Mézières&lt;/Penciller&gt;
+  &lt;Year&gt;1972&lt;/Year&gt;  &lt;PageCount&gt;48&lt;/PageCount&gt;  &lt;Manga&gt;No&lt;/Manga&gt;
+&lt;/ComicInfo&gt;</pre>
+    <h3>Pour bien comprendre la qualité d'une BD</h3>
+    <ul><li><b>Nombre de pages</b> : deux scans du même album avec des nombres de pages différents ne sont pas équivalents (pages manquantes, publicités ajoutées, double-pages découpées en deux). L'import compare ce nombre avant de décider.</li>
+      <li><b>Définition</b> : largeur × hauteur des images. Un scan à 1600 px de large est plus net qu'un à 800 px, mais pèse plus.</li>
+      <li><b>Manga</b> : lu de droite à gauche. Le sens est un réglage du lecteur (ou <code>&lt;Manga&gt;YesAndRightToLeft&lt;/Manga&gt;</code> dans ComicInfo.xml).</li>
+      <li><b>Webtoon</b> : une très longue bande verticale découpée en images ; se lit en défilement.</li></ul>
+
+    <h2 id="outils">10. Les outils</h2>
+    <table>
+      <tr><th>Outil</th><th>À quoi il sert</th><th>Prix / installation</th></tr>
+      <tr><td><b>Calibre</b> (<code>ebook-convert</code>, <code>ebook-meta</code>)</td><td>le couteau suisse : conversion entre presque tous les formats texte, édition des métadonnées, gestion de bibliothèque, envoi vers liseuse.</td><td>gratuit. <code>brew install --cask calibre</code>. <i>Non installé sur cet ordinateur.</i></td></tr>
+      <tr><td><b>Sigil</b></td><td>éditeur d'EPUB : modifier le code, la table des matières, les métadonnées.</td><td>gratuit</td></tr>
+      <tr><td><b>KindleUnpack</b></td><td>ouvre un MOBI/AZW3 sans DRM en HTML + images (+ EPUB).</td><td>gratuit (Python)</td></tr>
+      <tr><td><b>Pandoc</b></td><td>convertit les formats de texte entre eux (Markdown, HTML, DOCX → EPUB).</td><td>gratuit, ligne de commande</td></tr>
+      <tr><td><b>EPUBCheck</b></td><td>validateur officiel : dit si un EPUB respecte la norme.</td><td>gratuit (Java)</td></tr>
+      <tr><td><b>bsdtar, 7-Zip, unar</b></td><td>ouvrent ZIP, RAR, 7z, TAR. <code>bsdtar</code> et <code>7z</code> sont déjà installés ici.</td><td>gratuit</td></tr>
+      <tr><td><b>Kindle Comic Converter (KCC)</b></td><td>prépare BD et mangas pour liseuses (CBZ → EPUB ou Kindle).</td><td>gratuit</td></tr>
+      <tr><td><b>ComicTagger, ComicRack, YACReader</b></td><td>écrivent les <code>ComicInfo.xml</code> / rangent et lisent les BD.</td><td>gratuit</td></tr>
+      <tr><td><b>ImageMagick, img2pdf, poppler (<code>pdftoppm</code>)</b></td><td>images ↔ PDF, redimensionner, extraire les pages.</td><td>gratuit</td></tr>
+      <tr><td><b>ocrmypdf / Tesseract</b></td><td>ajoute une couche de texte à un PDF scanné.</td><td>gratuit</td></tr>
+      <tr><td><b>djvulibre</b> (<code>ddjvu</code>)</td><td>DJVU → PDF ou images.</td><td>gratuit</td></tr>
+    </table>
+
+    <h2 id="recettes">11. Passer d'un format à l'autre, pas à pas</h2>
+    <table>
+      <tr><th>De → Vers</th><th>Comment</th><th>Pertes</th></tr>
+      <tr><td>AZW3 / MOBI → EPUB</td><td><code>ebook-convert livre.azw3 livre.epub</code> (Calibre), ou KindleUnpack</td><td>presque aucune (AZW3) ; un peu de mise en forme (MOBI)</td></tr>
+      <tr><td>EPUB → AZW3 / MOBI</td><td><code>ebook-convert livre.epub livre.azw3</code></td><td>faibles. Pour lire sur Kindle, l'envoi de l'EPUB par e-mail suffit désormais.</td></tr>
+      <tr><td>PDF → EPUB</td><td><code>ebook-convert livre.pdf livre.epub</code></td><td><b>importantes</b> pour les mises en page complexes</td></tr>
+      <tr><td>EPUB → PDF</td><td><code>ebook-convert livre.epub livre.pdf</code> ou Pandoc</td><td>la mise en page est recalculée</td></tr>
+      <tr><td>FB2, DOCX, HTML → EPUB</td><td><code>ebook-convert</code> ou <code>pandoc -o livre.epub livre.docx</code></td><td>faibles</td></tr>
+      <tr><td>DJVU → PDF</td><td><code>ddjvu -format=pdf livre.djvu livre.pdf</code></td><td>poids souvent multiplié</td></tr>
+      <tr><td>CBR → CBZ</td><td>bouton « Convertir en CBZ » de <b>Livres à vérifier</b> ; ou à la main : <code>mkdir bd &amp;&amp; bsdtar -xf bd.cbr -C bd &amp;&amp; (cd bd &amp;&amp; zip -r ../bd.cbz .)</code></td><td>aucune (les images ne sont pas retouchées)</td></tr>
+      <tr><td>CB7 / CBT → CBZ</td><td>même méthode avec <code>7z x</code> ou <code>tar -xf</code></td><td>aucune</td></tr>
+      <tr><td>CBZ → PDF</td><td><code>img2pdf *.jpg -o bd.pdf</code> ou <code>magick *.jpg bd.pdf</code></td><td>poids variable</td></tr>
+      <tr><td>PDF → CBZ</td><td><code>pdftoppm -jpeg -r 150 bd.pdf page</code>, puis zip des images</td><td>qualité fixée par la résolution choisie</td></tr>
+      <tr><td>CBZ → EPUB / Kindle</td><td>Kindle Comic Converter</td><td>images redimensionnées pour l'écran</td></tr>
+    </table>
+    <h3>Exemple complet : un AZW3 devient un EPUB bien rangé</h3>
+    <ol><li>Installer Calibre : <code>brew install --cask calibre</code>.</li>
+      <li>Convertir : <code>ebook-convert "/chemin/livre.azw3" "/chemin/livre.epub"</code>.</li>
+      <li>Vérifier le titre et l'auteur : <code>ebook-meta livre.epub</code> (et les corriger avec <code>--title</code> et <code>--authors</code> au besoin).</li>
+      <li>Déposer l'EPUB dans le dossier d'import : l'application le diagnostique, le compare à la bibliothèque et le classe.</li>
+      <li>Une fois les métadonnées validées, la page « Noms des fichiers » le renomme en <code>Auteur_Titre_Serie_NN.epub</code>.</li></ol>
+
+    <h2 id="appli">12. Ce que fait l'application, format par format</h2>
+    <table>
+      <tr><th>Format</th><th>Import</th><th>Lecture</th><th>Métadonnées</th><th>Réparation / outils</th></tr>
+      <tr><td>EPUB</td><td>oui, comparaison du texte, de la couverture, des métadonnées</td><td>oui</td><td>lues, écrites, validées</td><td>diagnostic détaillé, réparation d'archive, édition, atelier, renommage</td></tr>
+      <tr><td>AZW3 / MOBI</td><td>oui</td><td>oui (conversion automatique)</td><td>non modifiables</td><td>diagnostic de signature</td></tr>
+      <tr><td>PDF</td><td>oui (taille)</td><td>oui</td><td>page de titre lue par l'IA (sur demande)</td><td>détection d'un PDF coupé</td></tr>
+      <tr><td>DJVU, CHM</td><td>oui</td><td>oui</td><td>par le nom de fichier</td><td>—</td></tr>
+      <tr><td>CBZ / CBR</td><td>oui, comparaison par pages et définition, <code>ComicInfo.xml</code></td><td>oui</td><td><code>ComicInfo.xml</code> lu</td><td>conversion CBR → CBZ, réparation, retrait de pages</td></tr>
+      <tr><td>KFX, AZW protégé</td><td>non lisible</td><td>non</td><td>—</td><td>—</td></tr>
+    </table>
+
+    <h2 id="drm">13. DRM et légalité</h2>
+    <div class="note warn">Un livre acheté chez Amazon, Kobo, Fnac ou sur une autre boutique peut être <b>chiffré (DRM)</b> : seul le service ou l'application agréée peut l'ouvrir. L'application ne peut ni le lire ni le convertir et ne contient aucun outil pour contourner cette protection. Ne téléchargez et ne gardez que des fichiers que vous avez le droit d'avoir (achetés, libres de droits, prêts autorisés, sauvegarde personnelle selon la loi de votre pays).</div>
+
+    <h2 id="faq">14. Questions fréquentes</h2>
+    <details><summary>Pourquoi mon EPUB pèse-t-il 200 Mo ?</summary><p>Un roman en texte pèse 200 Ko à 2 Mo. Au-delà de 20 Mo il y a presque toujours des images énormes ; au-delà de 100 Mo, souvent de l'audio (un livre audio zippé sous le nom .epub). L'import repère ces cas.</p></details>
+    <details><summary>Mon fichier « s'ouvre » mal ou pas du tout : que faire ?</summary><p>Ouvrez-le dans « Livres à vérifier » : l'application dit pourquoi (coupé, vide, page web, mal nommé…). Si l'archive est coupée, « Réparer » garde ce qui est lisible ; le mieux reste de retélécharger le fichier complet.</p></details>
+    <details><summary>Quelle différence entre MOBI et AZW3 ?</summary><p>Même conteneur, mais l'AZW3 (KF8) comprend le HTML5/CSS3 moderne, donc une bien meilleure mise en forme. Si vous avez le choix, prenez l'AZW3, ou mieux, l'EPUB.</p></details>
+    <details><summary>Kobo lit-il les AZW3 ?</summary><p>Non. Kobo lit l'EPUB, le PDF, le CBZ/CBR et quelques autres, pas les formats Kindle. Convertissez en EPUB.</p></details>
+    <details><summary>CBZ ou CBR ?</summary><p>CBZ. Le ZIP est universel et réparable ; le RAR est propriétaire. Convertissez vos CBR en CBZ, sans aucune perte d'image.</p></details>
+    <details><summary>Un PDF est-il un livre numérique ?</summary><p>C'est un document à pages figées. Très bien pour les livres techniques, peu confortable pour un roman sur petit écran.</p></details>
+    <details><summary>Un « EPUB » trouvé sur le web est une page HTML, pourquoi ?</summary><p>Le site a renvoyé une page d'erreur, de connexion ou de confirmation à la place du livre, mais le navigateur l'a quand même enregistrée avec le nom demandé. Le fichier ne contient qu'une page web : il faut le retélécharger.</p></details>
+    <details><summary>Pourquoi garder les originaux dans la corbeille du Mac ?</summary><p>Après un import, la copie de la bibliothèque est vérifiée (empreinte SHA1 identique) ; l'original part alors à la corbeille, où vous pouvez le récupérer tant que vous ne la videz pas.</p></details>
+
+    <h2 id="glossaire">15. Glossaire</h2>
+    <dl>
+      <dt>Archive</dt><dd>un fichier qui en contient d'autres (ZIP, RAR, 7z, TAR).</dd>
+      <dt>CRC / somme de contrôle</dt><dd>un petit nombre calculé sur chaque fichier d'une archive, qui permet de détecter un morceau abîmé.</dd>
+      <dt>DRM</dt><dd>protection numérique qui chiffre le livre et le réserve à certains appareils ou comptes.</dd>
+      <dt>EXTH</dt><dd>bloc de métadonnées dans un MOBI/AZW3 (auteur, ISBN, couverture…).</dd>
+      <dt>ISBN</dt><dd>numéro international qui identifie une édition d'un livre.</dd>
+      <dt>KF8</dt><dd>« Kindle Format 8 » : le contenu moderne (HTML5/CSS3) d'un AZW3.</dd>
+      <dt>Manifest / Spine</dt><dd>dans un EPUB : l'inventaire de tous les fichiers (manifest) et l'ordre de lecture (spine).</dd>
+      <dt>Métadonnées</dt><dd>les informations <i>sur</i> le livre : titre, auteur, langue, série, éditeur, année.</dd>
+      <dt>Nombre magique / signature</dt><dd>les premiers octets d'un fichier qui indiquent son vrai format.</dd>
+      <dt>OCR</dt><dd>reconnaissance optique de caractères : transforme l'image d'une page en texte.</dd>
+      <dt>OPF</dt><dd>le fichier XML qui décrit un EPUB (métadonnées, inventaire, ordre de lecture).</dd>
+      <dt>Reflow (texte fluide)</dt><dd>le texte se redécoupe en pages selon la taille de l'écran.</dd>
+      <dt>SHA1</dt><dd>« empreinte » d'un fichier : deux fichiers identiques ont la même ; c'est ainsi que l'application reconnaît un doublon exact.</dd>
+      <dt>XHTML</dt><dd>du HTML écrit de façon stricte ; les pages d'un EPUB.</dd>
+    </dl>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

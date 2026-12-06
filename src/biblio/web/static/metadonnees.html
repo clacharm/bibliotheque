@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Métadonnées des EPUB</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .report { margin-top: 16px; font-size: 14px; } .report h1 { font: 600 20px var(--serif); } .report h2 { font: 600 16px var(--serif); margin-top: 18px; }
+  .report ul { padding-left: 20px; } .report li { margin: 3px 0; } .report code { font-size: 12px; overflow-wrap: anywhere; }
+  .stats { display: flex; gap: 22px; flex-wrap: wrap; margin: 10px 0; } .stats b { font: 600 22px var(--serif); display: block; }
+</style>
+</head>
+<body data-page="metadonnees">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Métadonnées des EPUB</h1>
+    <p class="lede">Les titres, auteurs, éditeurs, ISBN, résumés et séries validés sont écrits <b>dans les EPUB eux-mêmes</b>, pour qu'ils les emportent partout (liseuses, autres applications).
+      Aucune copie n'est gardée pour les métadonnées sûres (validées à la main, ou à 90 % et plus) : seuls les cas moins certains gardent leur original. Un livre dont l'EPUB ne dit pas la même chose que la bibliothèque porte le badge <span class="fmt differ">différent</span>.</p>
+    <div class="stats" id="stats"></div>
+
+    <section class="panel">
+      <h2 style="font:600 17px var(--serif);margin:0 0 4px">1. Repérer les différences</h2>
+      <p class="small muted">Lit les métadonnées de chaque EPUB et marque les livres qui diffèrent de la bibliothèque. Les livres déjà lus ne sont pas relus. Avec les fichiers « en ligne seulement »
+        de Dropbox, c'est lent (environ une demi-seconde par livre) : vous pouvez arrêter et reprendre plus tard.</p>
+      <div class="bar" style="margin-top:4px"><button class="btn primary" id="check">Vérifier tous les EPUB</button>
+        <label class="small"><input type="checkbox" id="recheck"> relire aussi ceux déjà lus</label>
+        <label class="small">limiter à <input type="number" id="check-limit" min="1" placeholder="tous" style="width:70px"> livres (la fois suivante continue)</label></div>
+    </section>
+
+    <section class="panel" style="margin-top:14px">
+      <h2 style="font:600 17px var(--serif);margin:0 0 4px">2. Écrire les métadonnées validées dans les EPUB</h2>
+      <p class="small muted">Sont validées : les fiches corrigées ou validées à la main, et les propositions acceptées. Avant d'écrire, les propositions sûres à
+        <input type="number" id="accept" value="90" min="50" max="100" style="width:58px"> % et plus sont acceptées d'un coup (laissez vide pour ne rien accepter). Seuls les EPUB qui ne disent pas déjà la même chose sont réécrits. Cette étape n'a pas besoin de l'étape 1 : vous pouvez commencer par 100 ou 200 livres, puis continuer.</p>
+      <div class="bar" style="margin-top:4px"><button class="btn primary" id="write">Écrire dans les EPUB</button>
+        <label class="small">limiter à <input type="number" id="write-limit" min="1" placeholder="tous" style="width:70px"> livres</label>
+        <label class="small"><input type="checkbox" id="keep" checked> garder l'original des livres dont la certitude est inférieure à 90 % (dossier <code>epub-originaux</code> des données ; rare)</label></div>
+    </section>
+
+    <div id="progress" hidden style="margin-top:14px"><progress id="bar" max="1" value="0" style="width:100%"></progress>
+      <div class="bar" style="margin-top:4px"><span class="small muted" id="now"></span><button class="btn" id="stop">Arrêter</button></div></div>
+    <div id="error" class="err small"></div>
+    <div id="report" class="report"></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+let polling = null;
+async function stats() {
+  const s = await api("/api/meta/status");
+  $("#stats").innerHTML = [["epubs", "EPUB dans la bibliothèque"], ["read", "déjà lus"], ["flagged", "livres « différents »"], ["validated", "fiches validées"], ["sure_proposals", "propositions à 90 % et plus"], ["written", "EPUB réécrits"]]
+    .map(([k, label]) => `<div><b class="num">${nf.format(s[k])}</b><span class="small muted">${label}</span></div>`).join("");
+  return s;
+}
+async function showReport() {
+  try { const r = await api("/api/meta/report"); await reportView($("#report"), r.markdown, r.path); }
+  catch { /* no report yet */ }
+}
+async function poll() {
+  const s = await stats();
+  $("#progress").hidden = !s.running; ["check", "write"].forEach((id) => ($(`#${id}`).disabled = s.running));
+  if (s.running) { $("#bar").max = s.total || 1; $("#bar").value = s.done; $("#now").textContent = `${s.phase === "write" ? "Écriture" : "Lecture"} : ${s.done} sur ${s.total} · ${s.current}`; return; }
+  clearInterval(polling); polling = null;
+  $("#error").textContent = s.error ? "Erreur : " + s.error : "";
+  await showReport();
+}
+const watch = () => { if (!polling) { polling = setInterval(() => poll().catch(() => {}), 1200); poll().catch(() => {}); } };
+async function launch(path, body) {
+  $("#error").textContent = ""; $("#report").innerHTML = "";
+  try { await post(path, body); watch(); } catch (e) { $("#error").textContent = e.message; }
+}
+$("#check").onclick = () => launch("/api/meta/check", { recheck: $("#recheck").checked, limit: +$("#check-limit").value || null });
+$("#write").onclick = () => {
+  const b = $("#write");
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Confirmer : modifier les EPUB maintenant"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Écrire dans les EPUB"; }, 6000); return; }
+  b.dataset.sure = ""; b.textContent = "Écrire dans les EPUB";
+  const pct = parseFloat($("#accept").value);
+  launch("/api/meta/write", { accept_from: pct >= 50 ? pct / 100 : null, keep_originals: $("#keep").checked, limit: +$("#write-limit").value || null });
+};
+$("#stop").onclick = () => post("/api/meta/cancel").catch(() => {});
+stats().then((s) => { if (s.running) watch(); else showReport(); }).catch((e) => ($("#error").textContent = e.message));
+</script>
+</body>
+</html>

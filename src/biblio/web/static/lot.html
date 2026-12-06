@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modifier en masse</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin: 16px 0; padding: 12px 16px 16px; }
+  legend { font: 600 16px var(--serif); padding: 0 6px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 16px; }
+  label.f { display: grid; gap: 3px; font-size: 14px; }
+  label.f input { width: 100%; box-sizing: border-box; }
+  .checks { display: grid; gap: 6px; margin-top: 10px; font-size: 14px; }
+  table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.list td, table.list th { padding: 4px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .scroll { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  .arrow { color: var(--muted); }
+  .ok { color: #2f6b3b; }
+  dialog#look { width: 92vw; max-width: none; height: 94vh; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
+  dialog#look::backdrop { background: rgba(10, 14, 28, .6); }
+  dialog#look[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  #look .lookbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #look .lookbar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #look iframe { width: 100%; height: 100%; border: 0; }
+  a.look { color: inherit; text-decoration: underline dotted; cursor: pointer; } a.look:hover { text-decoration: underline; }
+  .rx-chip { display: inline-block; padding: 1px 9px; border: 1px solid var(--line); border-radius: 999px; margin: 2px 6px 2px 0; font-size: 13px; }
+  .rx-chip.off { opacity: .55; text-decoration: line-through; }
+  #rx_pattern { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; width: 100%; box-sizing: border-box; }
+  .rx-sample { padding: 6px 0; border-top: 1px solid var(--line); } .rx-sample mark { background: color-mix(in srgb, var(--ok, #2f6b3b) 25%, transparent); color: inherit; padding: 0 1px; border-radius: 3px; }
+  .rx-templates { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  details.rx-help { margin-top: 10px; font-size: 14px; } details.rx-help table { border-collapse: collapse; margin: 8px 0; } details.rx-help td { padding: 2px 14px 2px 0; vertical-align: top; }
+  details.rx-help code, .rx-sample code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: 0 4px; border-radius: 4px; }
+  td.fname { color: var(--muted); font-size: 12.5px; word-break: break-all; }
+</style>
+</head>
+<body data-page="lot">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Modifier en masse</h1>
+    <p class="lede">Choisissez des livres, puis corrigez d'un coup l'auteur, la série, le rayon ou le titre. Aucun fichier n'est renommé ni déplacé ici.</p>
+
+    <fieldset><legend>1. Quels livres ?</legend>
+      <form id="sel" class="grid2">
+        <label class="f">Auteur (clé exacte)<input id="author_key" placeholder="ex. perry rhodan"></label>
+        <label class="f">Auteur contient<input id="author" placeholder="un nom, même parmi plusieurs"></label>
+        <label class="f">Titre contient<input id="title"></label>
+        <label class="f">Rayon<input id="category" placeholder="ex. Romans/Science-fiction"></label>
+        <label class="f">Série contient<input id="series"></label>
+        <label class="f">Titre ne contient pas<input id="title_not"></label>
+        <label class="f">Format<input id="ext" placeholder="epub, pdf…"></label>
+        <label class="f">Série (clé)<input id="series_key"></label>
+        <div class="checks" style="margin:0"><label><input type="checkbox" id="no_series"> Sans série</label>
+          <label><input type="checkbox" id="no_author"> Sans auteur</label></div>
+        <div style="align-self:end"><button class="btn" type="submit">Chercher</button></div>
+      </form>
+      <div class="small muted" id="found" role="status" style="margin-top:8px"></div>
+      <div class="scroll" id="listbox" hidden><table class="list" id="list"></table></div>
+    </fieldset>
+
+    <fieldset><legend>2. Que changer ?</legend>
+      <div class="checks">
+        <label><input type="checkbox" id="series_from_author"> Ce que j'ai pris pour l'auteur est en réalité <b>la série</b> (« Perry Rhodan »)</label>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <label class="f">Auteur(s) — séparez par ;<input id="n_author" placeholder="ex. K.H. Scheer ; Clark Darlton"></label>
+        <label class="f">Nom de la série<input id="n_series" placeholder="laisser vide = ne pas changer"></label>
+        <label class="f">Rayon<input id="n_category" placeholder="ex. Romans/Science-fiction"></label>
+        <label class="f">Papier<select id="n_paper"><option value="">Ne pas changer</option><option value="1">Je les ai aussi en papier</option><option value="0">Plus en papier</option></select></label>
+        <label class="f">Emplacement papier<input id="n_ploc" placeholder="salon, cave…"></label>
+        <label class="f">Dans les titres, remplacer<input id="t_find"></label>
+        <label class="f">par<input id="t_replace"></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="index_from_title" checked> Lire le numéro de tome dans le titre (« Perry Rhodan 160 - … » donne le n° 160)</label>
+        <label><input type="checkbox" id="strip"> … et retirer série et numéro du titre</label>
+        <label><input type="checkbox" id="clear_series"> Retirer ces livres de toute série</label>
+        <label><input type="checkbox" id="unknown_author"> Auteur inconnu pour l'instant (si la série était prise pour l'auteur et que je n'en indique pas)</label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>Remplir à partir d'un motif (facultatif)</legend>
+      <p class="small muted" style="margin-top:0">Un <b>motif</b> décrit la forme d'un titre ou d'un nom de fichier ; ce qu'il en tire est recopié dans les champs du livre. Choisissez un modèle ci-dessous, ou écrivez le vôtre : l'essai en direct montre ce que chaque livre donnerait.</p>
+      <div class="grid2">
+        <label class="f">Appliquer le motif à<select id="rx_source"><option value="title">Le titre</option><option value="filename">Le nom du fichier</option></select></label>
+        <div class="checks" style="margin:0;align-self:end">
+          <label><input type="checkbox" id="rx_case" checked> Ignorer majuscules et minuscules</label>
+          <label><input type="checkbox" id="rx_underscores" checked> Lire les _ comme des espaces (noms de fichiers)</label>
+          <label><input type="checkbox" id="rx_only_empty"> Ne remplir que les champs encore vides</label>
+        </div>
+      </div>
+      <label class="f" style="margin-top:10px">Motif<input id="rx_pattern" spellcheck="false" autocomplete="off" placeholder="ex.  ^(?P&lt;titre&gt;.+?) - (?P&lt;auteur&gt;[^-]+)$"></label>
+      <div class="small muted">Modèles prêts à l'emploi :</div>
+      <div class="rx-templates" id="rx_templates"></div>
+      <div id="rx_out" role="status" aria-live="polite"></div>
+      <details class="rx-help"><summary><b>Aide sur les expressions régulières</b></summary>
+        <p>Dans un motif, les parties entre parenthèses <b>nommées</b> <code>(?P&lt;nom&gt;…)</code> sont recopiées dans le champ du même nom. Le reste du motif sert à repérer où elles se trouvent.</p>
+        <p><b>Exemple.</b> Le titre <code>Perry Rhodan 160 - Le monde</code> avec le motif <code>^(?P&lt;serie&gt;.+?) (?P&lt;tome&gt;\d+) - (?P&lt;titre&gt;.+)$</code> donne : série = <i>Perry Rhodan</i>, tome = <i>160</i>, titre = <i>Le monde</i>.</p>
+        <table>
+          <tr><td><code>^</code></td><td>début du texte</td><td><code>$</code></td><td>fin du texte</td></tr>
+          <tr><td><code>.</code></td><td>n'importe quel caractère</td><td><code>.+</code></td><td>un ou plusieurs caractères (le plus possible)</td></tr>
+          <tr><td><code>.+?</code></td><td>un ou plusieurs caractères (le moins possible)</td><td><code>.*</code></td><td>zéro ou plusieurs caractères</td></tr>
+          <tr><td><code>\d+</code></td><td>un nombre</td><td><code>\d{4}</code></td><td>exactement quatre chiffres (une année)</td></tr>
+          <tr><td><code>[^-]+</code></td><td>tout sauf des tirets</td><td><code>[A-Z]</code></td><td>une lettre majuscule</td></tr>
+          <tr><td><code>\s</code></td><td>une espace</td><td><code> - </code></td><td>un tiret entouré d'espaces</td></tr>
+          <tr><td><code>(?:T|Tome )?</code></td><td>« T » ou « Tome » facultatif, sans le recopier</td><td><code>\( \)</code></td><td>de vraies parenthèses</td></tr>
+          <tr><td><code>a|b</code></td><td>« a » ou « b »</td><td><code>?</code></td><td>ce qui précède est facultatif</td></tr>
+        </table>
+        <p><b>Noms de groupes reconnus</b> (en français ou en anglais) : <code>titre</code> / <code>title</code>, <code>auteur</code> / <code>author</code>, <code>serie</code> / <code>series</code>, <code>tome</code> / <code>volume</code> (nombre ou chiffres romains), <code>annee</code> / <code>year</code>, <code>editeur</code> / <code>publisher</code>, <code>isbn</code>, <code>langue</code> / <code>language</code>, <code>rayon</code> / <code>category</code>.</p>
+        <p class="small muted">Conseils : partez d'un modèle, regardez ce que chaque groupe capture dans l'essai, puis ajustez. Un livre que le motif ne reconnaît pas n'est pas modifié par lui. L'aperçu (bouton plus bas) montre l'avant et l'après avant tout enregistrement.</p>
+      </details>
+    </fieldset>
+
+    <p><button class="btn" id="preview">Aperçu</button> <button class="btn primary" id="apply">Appliquer</button></p>
+    <div id="result" role="status"></div>
+  </main>
+</div>
+<dialog id="look" aria-label="Aperçu du livre">
+  <div class="lookbar"><button class="btn" id="look-prev" aria-label="Livre précédent de la liste">‹</button><button class="btn" id="look-next" aria-label="Livre suivant de la liste">›</button>
+    <b id="look-title"></b><span class="small muted num" id="look-pos"></span><button class="btn" id="look-close">Fermer</button></div>
+  <iframe id="look-frame" title="Aperçu"></iframe>
+</dialog>
+<script src="/static/app.js"></script>
+<script>
+const F = (id) => $("#" + id);
+let items = [], armed = false;
+function disarm() { armed = false; F("apply").textContent = "Appliquer"; }
+
+const fromTray = new URLSearchParams(location.search).get("selection") === "1";  // opened with the books ticked in the lists
+function currentSelection() {
+  if (fromTray) {  // exactly the ticked books (the whole selection until the list is shown)
+    const ticked = [...document.querySelectorAll("#list input[data-id]:checked")].map((c) => +c.dataset.id);
+    return { work_ids: items.length ? (ticked.length ? ticked : [-1]) : selection.ids() };
+  }
+  const sel = {};
+  for (const k of ["author_key", "author", "title", "category", "series_key", "series", "title_not", "ext"]) if (F(k).value.trim()) sel[k] = F(k).value.trim();
+  for (const k of ["no_series", "no_author"]) if (F(k).checked) sel[k] = true;
+  const ticked = [...document.querySelectorAll("#list input[data-id]:checked")].map((c) => +c.dataset.id);
+  if (items.length && ticked.length < items.length) sel.work_ids = ticked.length ? ticked : [-1];
+  return sel;
+}
+function changes() {
+  const c = {};
+  const fa = F("series_from_author").checked;
+  if (fa) { c.series_from_author = true; c.author = F("n_author").value.trim(); }
+  else if (F("n_author").value.trim()) c.author = F("n_author").value.trim();
+  if (F("unknown_author").checked && fa) c.author = "";
+  if (F("n_series").value.trim()) c.series = F("n_series").value.trim();
+  if (F("n_category").value.trim()) c.category = F("n_category").value.trim();
+  if (F("t_find").value) { c.title_find = F("t_find").value; c.title_replace = F("t_replace").value; }
+  if (F("clear_series").checked) c.clear_series = true;
+  if (F("n_paper").value !== "") { c.paper = F("n_paper").value === "1"; if (c.paper && F("n_ploc").value.trim()) c.paper_location = F("n_ploc").value.trim(); }
+  if (rxOn()) Object.assign(c, { regex_pattern: F("rx_pattern").value, regex_source: F("rx_source").value, regex_ignore_case: F("rx_case").checked,
+                                  regex_underscores: F("rx_underscores").checked, regex_only_empty: F("rx_only_empty").checked });
+  if (fa || c.series) { c.index_from_title = F("index_from_title").checked; c.strip_series_from_title = F("strip").checked; }
+  return c;
+}
+async function search(ev) {
+  ev?.preventDefault();
+  disarm(); F("result").innerHTML = "";
+  try {
+    const r = await post("/api/bulk/select", currentSelection());
+    items = r.items;
+    F("found").textContent = `${nf.format(r.matched)} livre(s) trouvé(s). Décochez ceux qui ne sont pas concernés.`;
+    F("listbox").hidden = !items.length;
+    F("list").innerHTML = "<tr><th></th><th>Titre</th><th>Fichier</th><th>Auteur</th><th>Série</th></tr>" + items.map((w) =>
+      `<tr><td><input type="checkbox" data-id="${w.id}" checked></td><td>${w.file_id ? `<a class="look" data-i="${items.indexOf(w)}" title="Feuilleter ce livre sans quitter la liste">${esc(w.title)}</a>` : esc(w.title)}</td><td class="fname">${w.file_id ? `<button type="button" class="btn reveal" data-reveal="${w.file_id}" title="Ouvrir l'emplacement de ce fichier sur le disque">Emplacement</button> ` : ""}${esc(w.file_name || "")}</td><td>${esc(w.author || "—")}</td><td>${esc(w.series || "")}${w.series_index ? " n° " + w.series_index : ""}</td></tr>`).join("");
+    if (rxOn()) rxTest();
+  } catch (e) { F("found").textContent = e.message; }
+}
+async function run(dry) {
+  try {
+    const r = await post("/api/bulk/apply", { selection: currentSelection(), changes: changes(), dry_run: dry });
+    const extra = (b, a) => [["year", "année"], ["publisher", "éditeur"], ["isbn", "ISBN"], ["language", "langue"]]
+      .filter(([k]) => (a[k] ?? null) !== (b[k] ?? null)).map(([k, l]) => `${l} ${esc(a[k] ?? "—")}`).join(" · ");
+    const rows = r.preview.map((p) => `<tr><td>${esc(p.before.title)}<br><span class="muted small">${esc(p.before.author || "—")} · ${esc(p.before.series || "")} ${p.before.n ?? ""}</span>${p.file_name ? `<br><span class="fname">${esc(p.file_name)}</span>` : ""}</td>
+      <td class="arrow">→</td><td>${p.matched === false ? `<span class="muted">(motif non reconnu : inchangé par le motif)</span>` : `${esc(p.after.title)}<br><span class="muted small">${esc(p.after.author || "—")} · ${esc(p.after.series || "")} ${p.after.n ?? ""}</span>${extra(p.before, p.after) ? `<br><span class="small">${extra(p.before, p.after)}</span>` : ""}`}</td></tr>`).join("");
+    const rxSummary = r.regex ? `<p class="small">Motif : <b>${nf.format(r.regex.matched)}</b> reconnu${r.regex.matched > 1 ? "s" : ""}, <b>${nf.format(r.regex.unmatched)}</b> non reconnu${r.regex.unmatched > 1 ? "s" : ""}${r.regex.unmatched_examples.length ? ` (par exemple : ${r.regex.unmatched_examples.map(esc).join(" ; ")})` : ""}.</p>` : "";
+    F("result").innerHTML = `<p class="${dry ? "" : "ok"}"><b>${dry ? "Aperçu" : "Fait"} : ${nf.format(r.matched)} livre(s)${dry ? " seraient modifiés" : " modifiés"}.</b>
+      ${r.without_volume ? ` ${r.without_volume} sans numéro de tome trouvé.` : ""}</p>${rxSummary}<div class="scroll"><table class="list">${rows}</table></div>`;
+    armed = dry && r.matched > 0;
+    F("apply").textContent = armed ? `Confirmer : modifier ${nf.format(r.matched)} livre(s)` : "Appliquer";
+    if (!dry) search();
+  } catch (e) { F("result").innerHTML = `<p>${esc(e.message)}</p>`; disarm(); }
+}
+
+// ---- Fill from a pattern: ready-made patterns, live test on the listed books, help ----
+const RX_LABELS = { title: "Titre", author: "Auteur", series: "Série", series_index: "Tome", year: "Année", publisher: "Éditeur", isbn: "ISBN", language: "Langue", category: "Rayon" };
+let rxTimer = null;
+const rxOn = () => F("rx_pattern").value.trim() !== "";
+function rxHighlight(text, span) {
+  const [a, b] = span;
+  return esc(text.slice(0, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>" + esc(text.slice(b));
+}
+async function rxTest() {
+  const out = F("rx_out");
+  if (!rxOn()) { out.innerHTML = ""; return; }
+  out.innerHTML = `<span class="muted small">Essai sur les livres de la liste…</span>`;
+  try {
+    const r = await post("/api/bulk/regex-test", { selection: currentSelection(), pattern: F("rx_pattern").value, source: F("rx_source").value, ignore_case: F("rx_case").checked, underscores: F("rx_underscores").checked });
+    if (r.error) { out.innerHTML = `<p class="warn">${esc(r.error)}</p>`; return; }
+    const chip = (g) => g.field
+      ? `<span class="rx-chip ${g.value === null || g.value === undefined ? "off" : ""}" title="${g.value === null || g.value === undefined ? "Cette valeur ne convient pas à ce champ : ignorée" : ""}">${RX_LABELS[g.field] || g.field} = <b>${esc(g.text)}</b></span>`
+      : `<span class="rx-chip off" title="Nom de groupe inconnu : ignoré">${esc(g.name)} ?</span>`;
+    out.innerHTML = `<p><b>${nf.format(r.matched)}</b> livre${r.matched > 1 ? "s" : ""} sur ${nf.format(r.total)} correspond${r.matched > 1 ? "ent" : ""} au motif.</p>` +
+      (r.unknown_groups.length ? `<p class="warn small">Noms de groupes inconnus (ignorés) : ${r.unknown_groups.map((g) => `<code>${esc(g)}</code>`).join(", ")}. Voir l'aide pour les noms reconnus.</p>` : "") +
+      r.samples.map((s) => `<div class="rx-sample">${rxHighlight(s.text, s.span)}<br>${s.groups.map((g) => chip({ ...g, name: g.name })).join("")}</div>`).join("") +
+      (r.unmatched.length ? `<div class="small muted" style="margin-top:6px">Non reconnus, par exemple : ${r.unmatched.map((u) => esc(u.text)).join(" ; ")}</div>` : "");
+  } catch (e) { out.innerHTML = `<p class="small muted">${esc(/critère/.test(e.message) ? "Cherchez d'abord des livres (étape 1) pour essayer le motif sur eux." : e.message)}</p>`; }
+}
+const rxSoon = () => { clearTimeout(rxTimer); rxTimer = setTimeout(rxTest, 450); };
+["rx_pattern", "rx_source", "rx_case", "rx_underscores"].forEach((id) => { F(id).addEventListener("input", rxSoon); F(id).addEventListener("change", rxSoon); });
+api("/api/bulk/regex-help").then((h) => {
+  F("rx_templates").innerHTML = h.templates.map((m, i) => `<button type="button" class="btn" data-rx="${i}" title="Exemple : ${esc(m.example)}">${esc(m.label)}</button>`).join("");
+  F("rx_templates").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-rx]"); if (!b) return;
+    const m = h.templates[+b.dataset.rx];
+    F("rx_pattern").value = m.pattern; F("rx_pattern").dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}).catch(() => {});
+
+// Titles open the book in a dialog; the arrows go through the books of the list that can be read
+let lookAt = -1;
+const browsable = () => items.map((w, i) => ({ w, i })).filter((x) => x.w.file_id);
+function look(i) {
+  const list = browsable(), pos = list.findIndex((x) => x.i === i);
+  if (pos < 0) return;
+  lookAt = i;
+  const w = items[i];
+  F("look-title").textContent = w.title + (w.author ? " — " + w.author : "");
+  F("look-pos").textContent = `${pos + 1} / ${list.length}`;
+  F("look-frame").src = `/lire?f=${w.file_id}&embed=1`;
+  if (!F("look").open) F("look").showModal();
+}
+const lookStep = (d) => { const list = browsable(), pos = list.findIndex((x) => x.i === lookAt); if (list.length) look(list[(pos + d + list.length) % list.length].i); };
+F("list").addEventListener("click", (e) => { const a = e.target.closest("a.look"); if (a) { e.preventDefault(); look(+a.dataset.i); } });
+F("look-prev").onclick = () => lookStep(-1);
+F("look-next").onclick = () => lookStep(1);
+F("look-close").onclick = () => F("look").close();
+F("look").addEventListener("close", () => { F("look-frame").src = "about:blank"; });
+F("sel").addEventListener("submit", search);
+F("preview").addEventListener("click", () => run(true));
+F("apply").addEventListener("click", () => run(!armed)); // first click shows the preview, the second applies
+document.querySelector("main").addEventListener("input", (e) => { if (e.target.id !== undefined && !e.target.closest("#list")) disarm(); });
+const q = new URLSearchParams(location.search);
+for (const [k, v] of q) if (F(k)) { if (F(k).type === "checkbox") F(k).checked = v === "1"; else F(k).value = v; }
+// Opened from a series or an author page: the change fields start with what the selected books have in common
+const commonest = (vals) => { const n = new Map(); vals.filter(Boolean).forEach((v) => n.set(v, (n.get(v) || 0) + 1)); return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || ""; };
+function prefill() {
+  if (!items.length) return;
+  const fill = (id, v) => { if (!F(id).value) F(id).value = v; };
+  if (!F("series_from_author").checked) { fill("n_series", commonest(items.map((w) => w.series))); fill("n_author", commonest(items.map((w) => w.author))); }
+  fill("n_category", commonest(items.map((w) => w.category)));
+  F("found").textContent += " Les champs « Que changer ? » sont préremplis avec les valeurs les plus courantes : modifiez ce qui doit l'être.";
+}
+if (fromTray) {
+  F("sel").hidden = true;
+  document.querySelector("legend").textContent = "1. Les livres sélectionnés";
+  if (!selection.ids().length) F("found").innerHTML = `Aucun livre sélectionné. Cochez des livres dans <a href="/livres">Tous les livres</a>, puis revenez ici avec « Modifier en masse ».`;
+}
+if ([...q].length && !(fromTray && !selection.ids().length)) { F("series_from_author").checked = q.has("as_series"); search().then(prefill); }
+</script>
+</body>
+</html>

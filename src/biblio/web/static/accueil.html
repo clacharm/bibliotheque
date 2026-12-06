@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bibliothèque de Cédric</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="home">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <div class="head">
+      <h1>Bibliothèque</h1>
+      <p class="lede num" id="stats">&nbsp;</p>
+    </div>
+    <form class="bar" id="search" role="search">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Chercher dans toute la bibliothèque : titre, auteur, sujet, résumé" autofocus aria-label="Rechercher">
+      </div>
+    </form>
+    <div class="shelves" id="shelves" aria-label="Rayons"></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+const tile = (s) => {
+  const covers = s.covers.map((c) => `<img src="/api/cover/${c.id}?k=${c.k}" alt="" loading="lazy" onerror="this.outerHTML='<i></i>'">`);
+  while (covers.length < 3) covers.push("<i></i>");
+  const href = "/livres?c=" + encodeURIComponent(s.name);
+  const subs = s.subs.map((x) => `<a href="/livres?c=${encodeURIComponent(x.category)}">${esc(crumb(x.category.split("/").slice(1).join("/")))} <span class="num">${nf.format(x.n)}</span></a>`).join("");
+  return `<div class="tile" ${styleVar(s.name)}>
+    <a href="${href}" style="grid-column:1/-1;position:absolute;inset:0;z-index:0" aria-label="${esc(crumb(s.name))}, ${s.n} livres"></a>
+    <div style="position:relative;pointer-events:none"><h2>${esc(crumb(s.name))}</h2><div class="n num">${nf.format(s.n)} livre${s.n > 1 ? "s" : ""}</div></div>
+    <div class="fan" aria-hidden="true" style="pointer-events:none">${covers.join("")}</div>
+    <div class="subs">${subs}</div>
+  </div>`;
+};
+
+async function load(again = false) {
+  const d = await api("/api/shelves");
+  $("#shelves").innerHTML = d.shelves.map(tile).join("");
+  if (!again) {
+    const total = d.shelves.reduce((a, s) => a + s.n, 0);
+    $("#stats").textContent = `${nf.format(total)} livres dans ${d.shelves.length} rayons`;
+  }
+  // The covers of the tiles are prepared in the background the first time: look again shortly.
+  if (d.warming && !again) setTimeout(() => load(true), 8000);
+}
+
+$("#search").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("#q").value.trim();
+  location.href = "/livres" + (q ? "?q=" + encodeURIComponent(q) : "");
+});
+load();
+</script>
+</body>
+</html>

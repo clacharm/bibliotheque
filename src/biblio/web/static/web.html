@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chercher sur le web</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .wrow { padding: 10px 0; border-top: 1px solid var(--line); }
+  .wrow .head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .wrow input.q { flex: 1; min-width: 220px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+  .engines { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+  .engines .grp { font-size: 12.5px; color: var(--muted); margin-right: 2px; }
+  .engines .btn { padding: 2px 10px; font-size: 13.5px; text-decoration: none; }
+  #viewer { margin-top: 16px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--paper); }
+  #viewer[hidden] { display: none; }
+  #viewer .bar2 { display: flex; gap: 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #viewer .bar2 b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #viewer iframe { width: 100%; height: 70vh; border: 0; background: #fff; }
+</style>
+</head>
+<body data-page="web">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Chercher sur le web</h1>
+    <p class="lede">Une recherche prête pour chaque livre. <b>Google</b>, Babelio et la BnF interdisent d'être affichés dans un autre site : ils s'ouvrent dans votre navigateur. Wikipédia, Open Library, Archive.org et Wikidata s'affichent <b>ici</b>, en dessous.</p>
+
+    <div class="panel">
+      <div class="bar" style="margin-top:0">
+        <label>Que chercher ?
+          <select id="mode">
+            <option value="both">Titre et auteur</option>
+            <option value="title">Le titre seul</option>
+            <option value="isbn">L'ISBN (sinon titre et auteur)</option>
+            <option value="filename">Le nom du fichier</option>
+          </select></label>
+        <button class="btn" id="all-google" title="Ouvre une recherche Google par livre dans le navigateur (8 au plus à la fois)">Google pour tous les livres</button>
+        <span class="small muted" id="info" role="status"></span>
+      </div>
+    </div>
+
+    <div id="rows"></div>
+
+    <section id="viewer" hidden aria-label="Page affichée dans l'outil">
+      <div class="bar2"><b id="viewer-title"></b><a class="btn" id="viewer-ext" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Ouvrir dans le navigateur</a><button class="btn" id="viewer-close">Fermer</button></div>
+      <iframe id="viewer-frame" title="Résultat de la recherche" referrerpolicy="no-referrer"></iframe>
+      <p class="small muted" style="margin:8px 12px" id="viewer-note"></p>
+    </section>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+const ENGINES = [
+  { id: "google", label: "Google", url: "https://www.google.com/search?q=" },
+  { id: "gbooks", label: "Google Livres", url: "https://www.google.com/search?tbm=bks&q=" },
+  { id: "gimages", label: "Google Images", url: "https://www.google.com/search?tbm=isch&q=" },
+  { id: "babelio", label: "Babelio", url: "https://www.babelio.com/resrecherche.php?Recherche=" },
+  { id: "bnf", label: "BnF", url: "https://catalogue.bnf.fr/rechercher.do?critereRecherche=0&depart=0&facetteModifiee=ok&motRecherche=" },
+  { id: "amazon", label: "Amazon.fr", url: "https://www.amazon.fr/s?k=" },
+  { id: "wikipedia", label: "Wikipédia", url: "https://fr.wikipedia.org/w/index.php?search=", here: true },
+  { id: "openlibrary", label: "Open Library", url: "https://openlibrary.org/search?q=", here: true },
+  { id: "archive", label: "Archive.org", url: "https://archive.org/search?query=", here: true },
+  { id: "wikidata", label: "Wikidata", url: "https://www.wikidata.org/w/index.php?search=", here: true },
+  { id: "bing", label: "Bing", url: "https://www.bing.com/search?q=", here: true, note: "Bing peut refuser de s'afficher ici : utilisez alors « Ouvrir dans le navigateur »." },
+];
+const P = new URLSearchParams(location.search);
+let webBooks = [];
+
+// "Pullman, Philip" is searched as "Philip Pullman"
+const readable = (name) => { const m = (name || "").split(","); return m.length === 2 ? `${m[1].trim()} ${m[0].trim()}` : (name || "").split(";")[0].trim(); };
+function queryFor(b, mode) {
+  if (mode === "isbn" && b.isbn) return b.isbn;
+  if (mode === "filename") return (b.file_name || b.title).replace(/_/g, " ");
+  if (mode === "title") return b.title;
+  return [b.title, readable(b.author)].filter(Boolean).join(" ");
+}
+const searchUrl = (engine, q) => engine.url + encodeURIComponent(q);
+
+function rowHtml(b, i) {
+  const btn = (e) => e.here
+    ? `<button type="button" class="btn" data-here="${e.id}" data-i="${i}" title="Afficher le résultat dans l'outil">${e.label}</button>`
+    : `<a class="btn" href="#" data-ext="${e.id}" data-i="${i}" title="Ouvrir dans le navigateur">${e.label}</a>`;
+  return `<div class="wrow" data-i="${i}">
+    <div class="head"><b>${esc(b.title)}</b><span class="muted small">${esc(b.author || "")}</span>
+      <input class="q" data-i="${i}" value="${esc(queryFor(b, $("#mode").value))}" aria-label="Recherche pour ${esc(b.title)}"></div>
+    <div class="engines"><span class="grp">Dans le navigateur :</span>${ENGINES.filter((e) => !e.here).map(btn).join("")}
+      <span class="grp" style="margin-left:10px">Ici :</span>${ENGINES.filter((e) => e.here).map(btn).join("")}</div></div>`;
+}
+function draw() {
+  $("#rows").innerHTML = webBooks.map(rowHtml).join("") || `<p class="empty">Aucun livre. Cochez des livres dans « Tous les livres » puis « Chercher sur le web… », ou tapez une recherche ci-dessous.</p>`;
+  $("#info").textContent = webBooks.length ? `${webBooks.length} livre${webBooks.length > 1 ? "s" : ""}` : "";
+  $("#all-google").hidden = webBooks.length < 2;
+}
+const queryOf = (i) => $(`input.q[data-i="${i}"]`).value.trim();
+function openExternal(url) {  // the window opens nothing for target=_blank: the server hands the address to the default browser
+  return fetch("/api/open-url?url=" + encodeURIComponent(url), { method: "POST" }).catch(() => window.open(url, "_blank"));
+}
+function showHere(engine, q) {
+  const url = searchUrl(engine, q);
+  $("#viewer").hidden = false;
+  $("#viewer-title").textContent = `${engine.label} : ${q}`;
+  $("#viewer-ext").href = url;
+  $("#viewer-note").textContent = engine.note || "";
+  $("#viewer-frame").src = url;
+  $("#viewer").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+$("#rows").addEventListener("click", (e) => {
+  const here = e.target.closest("[data-here]"), ext = e.target.closest("[data-ext]");
+  if (here) showHere(ENGINES.find((x) => x.id === here.dataset.here), queryOf(here.dataset.i));
+  if (ext) { e.preventDefault(); e.stopPropagation(); const q = queryOf(ext.dataset.i); if (q) openExternal(searchUrl(ENGINES.find((x) => x.id === ext.dataset.ext), q)); }
+}, true);
+$("#rows").addEventListener("keydown", (e) => {  // Enter in a query box: Google
+  if (e.key === "Enter" && e.target.matches("input.q") && e.target.value.trim()) openExternal(searchUrl(ENGINES[0], e.target.value.trim()));
+});
+$("#mode").addEventListener("change", () => { webBooks.forEach((b, i) => { $(`input.q[data-i="${i}"]`).value = queryFor(b, $("#mode").value); }); });
+let armed = false;
+$("#all-google").addEventListener("click", async () => {
+  const n = Math.min(webBooks.length, 8);
+  if (!armed) { armed = true; $("#all-google").textContent = `Confirmer : ouvrir ${n} onglet${n > 1 ? "s" : ""}`; setTimeout(() => { armed = false; $("#all-google").textContent = "Google pour tous les livres"; }, 6000); return; }
+  armed = false; $("#all-google").textContent = "Google pour tous les livres";
+  for (let i = 0; i < n; i++) { const q = queryOf(i); if (q) { await openExternal(searchUrl(ENGINES[0], q)); await new Promise((r) => setTimeout(r, 400)); } }
+  $("#info").textContent = webBooks.length > 8 ? `Les 8 premiers livres sur ${webBooks.length} ont été ouverts.` : "";
+});
+$("#viewer-close").addEventListener("click", () => { $("#viewer").hidden = true; $("#viewer-frame").src = "about:blank"; });
+
+(async () => {
+  let ids = P.get("selection") === "1" ? selection.ids() : (P.get("ids") || "").split(",").map(Number).filter(Boolean);
+  if (ids.length) {
+    try { webBooks = (await post("/api/bulk/select", { work_ids: ids.slice(0, 200) })).items; }
+    catch (e) { $("#info").textContent = e.message; }
+  } else if (P.get("q")) webBooks = [{ title: P.get("q"), author: "", isbn: "", file_name: "" }];
+  draw();
+  if (!ids.length) {  // nothing chosen: a free search box
+    $("#rows").insertAdjacentHTML("beforeend", `<form class="wrow" id="free"><div class="head"><input class="q" id="free-q" placeholder="Votre recherche…" aria-label="Recherche libre" autofocus></div></form>`);
+    $("#free").addEventListener("submit", (e) => { e.preventDefault(); const q = $("#free-q").value.trim(); if (q) { webBooks = [{ title: q, author: "", isbn: "", file_name: "" }]; $("#free").remove(); draw(); } });
+  }
+})();
+</script>
+</body>
+</html>

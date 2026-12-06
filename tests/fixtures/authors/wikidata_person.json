@@ -1,0 +1,48 @@
+{
+ "head": {
+  "vars": [
+   "human",
+   "birth",
+   "birthPrecision",
+   "death",
+   "deathPrecision",
+   "country",
+   "countryFr",
+   "site"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "human": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#boolean",
+     "type": "literal",
+     "value": "true"
+    },
+    "birth": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1960-03-02T00:00:00Z"
+    },
+    "birthPrecision": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "11"
+    },
+    "country": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q145"
+    },
+    "countryFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Royaume-Uni"
+    },
+    "site": {
+     "type": "uri",
+     "value": "http://www.peterfhamilton.co.uk/"
+    }
+   }
+  ]
+ }
+}

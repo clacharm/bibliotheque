@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doublons</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .tabs { display: flex; gap: 6px; margin: 18px 0 4px; border-bottom: 1px solid var(--line); }
+  .tabs button { background: none; border: 0; padding: 9px 14px; font: 600 15px var(--sans); color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+  .grp { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin: 14px 0; padding: 14px 16px; }
+  .grp h3 { font: 600 17px/1.3 var(--serif); margin: 0; }
+  .grp .head { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+  .cand { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 0; border-top: 1px solid var(--line); margin-top: 10px; }
+  .cand:first-of-type { margin-top: 8px; }
+  .cand .path { word-break: break-all; }
+  .cand.orig { background: color-mix(in srgb, var(--ok) 9%, transparent); }
+  .cand .role { margin-left: 8px; font-weight: 600; color: var(--muted); }
+  .cand.orig .role { color: var(--ok); }
+  .cand .acts { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .folders td { padding: 4px 14px 4px 0; vertical-align: top; }
+  .folders td:last-child { text-align: right; }
+  @media (max-width: 720px) { .cand { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="doublons">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Doublons</h1>
+    <p style="margin:0 0 10px"><a class="btn primary" href="/tri" style="text-decoration:none">Trier les doublons deux par deux, côte à côte →</a></p>
+    <p class="lede">Pour chaque livre en double, désignez l'<b>original</b> : les <b>copies</b> sont mises de côté. Elles quittent la bibliothèque et iront dans le dossier « Doublons » au rangement final, pour que vous le vidiez à la main. Rien n'est effacé ici.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-similar" aria-selected="true">Même livre, plusieurs fichiers</button>
+      <button role="tab" id="t-exact" aria-selected="false">Copies identiques</button>
+    </div>
+
+    <section id="similar">
+      <div class="grp" id="auto" style="margin-top:12px">
+        <div class="head"><h3>Résolution automatique</h3>
+          <button class="btn primary" id="auto-go" title="Cherche les EPUB dont le texte et les images sont identiques et dont seules les métadonnées diffèrent">Résoudre automatiquement les doublons de contenu identique</button></div>
+        <p class="small muted" style="margin:6px 0 0">Le programme lit le texte lui-même, sans tenir compte de la mise en page, des images, des noms de fichier ni des métadonnées : deux fichiers dont les mots sont les mêmes sont des doublons, même si l'un a une page de tampon en plus. Il vous montre la liste avant d'agir.</p>
+        <div id="auto-box"></div>
+      </div>
+      <form class="bar" id="form"><input id="q" class="grow" type="search" placeholder="Filtrer par auteur ou titre" aria-label="Filtrer"></form>
+      <div class="small muted" id="count" role="status"></div>
+      <div id="groups"></div>
+      <p><button class="btn" id="more" hidden>Voir la suite</button></p>
+    </section>
+
+    <section id="exact" hidden>
+      <div id="exactbox" class="small"></div>
+    </section>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+document.addEventListener("change", (e) => {  // the radio decides which row says "original" and which says "copie"
+  if (!e.target.matches('.cand input[type="radio"]')) return;
+  $$(".cand", e.target.closest(".grp")).forEach((c) => { const on = $("input", c).checked; c.classList.toggle("orig", on); $(".role", c).textContent = on ? "original" : "copie"; });
+});
+let offset = 0, total = 0, query = "";
+const autoBox = $("#auto-box");
+function autoRow(g) {
+  const close = g.tier === "close";
+  return `<label class="cand" style="display:grid;grid-template-columns:auto 1fr;gap:10px;cursor:pointer"><input type="checkbox" data-bk="${esc(g.base_key)}" data-tier="${g.tier}" ${close ? "" : "checked"} aria-label="Appliquer à ce livre">
+    <span><b>${esc(g.title)}</b> <span class="muted small">${esc(g.author || "")}</span>
+    <span class="small" style="margin-left:6px;font-weight:600;color:${close ? "var(--warn)" : "var(--ok)"}">${close ? `texte très proche (${Math.round(g.similarity * 100)} %)` : "même texte"}</span><br>
+    <span class="small"><span style="color:var(--ok);font-weight:600">garder</span> ${esc(tail(g.keep.path))} <span class="muted num">${size(g.keep.size)}</span></span>
+    ${g.copies.map((c) => `<br><span class="small muted"><span style="font-weight:600">mettre de côté</span> ${esc(tail(c.path))} <span class="num">${size(c.size)}</span></span>`).join("")}</span></label>`;
+}
+$("#auto-go").onclick = async () => {
+  autoBox.innerHTML = `<p class="muted">Analyse en cours (la première fois, quelques minutes : chaque EPUB est ouvert)…</p>`;
+  $("#auto-go").disabled = true;
+  try {
+    const r = await api("/api/duplicates/auto/preview");
+    if (!r.groups) { autoBox.innerHTML = `<p>Aucun doublon de contenu identique à résoudre.</p>`; return; }
+    autoBox.innerHTML = `<p><b>${nf.format(r.identical)}</b> livres au <b style="color:var(--ok)">même texte</b> (cochés) et <b>${nf.format(r.close)}</b> au <b style="color:var(--warn)">texte très proche</b> (décochés : une phrase en plus, une coquille corrigée, une page de titre… à regarder avant de cocher, avec « Comparer côte à côte »).
+      Au total <b>${nf.format(r.copies)}</b> copies pourraient être mises de côté (<b>${(r.bytes / 1e9).toFixed(2)} Go</b>).</p>
+      <div style="max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius);padding:2px 10px">${r.items.map(autoRow).join("")}</div>
+      <p style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:0"><button class="btn primary" id="auto-apply">Mettre de côté les copies cochées</button>
+        <button class="btn" id="auto-none">Tout décocher</button><button class="btn" id="auto-all">Cocher aussi les textes très proches</button><button class="btn" id="auto-cancel">Annuler</button><span class="small" id="auto-status" role="status"></span></p>`;
+  } catch (e) { autoBox.innerHTML = `<p>${esc(e.message)}</p>`; } finally { $("#auto-go").disabled = false; }
+};
+autoBox.addEventListener("click", async (e) => {
+  if (e.target.id === "auto-cancel") autoBox.innerHTML = "";
+  if (e.target.id === "auto-none") $$("#auto-box input[data-bk]").forEach((c) => (c.checked = false));
+  if (e.target.id === "auto-all") $$("#auto-box input[data-bk]").forEach((c) => (c.checked = true));
+  if (e.target.id !== "auto-apply") return;
+  const keys = $$("#auto-box input[data-bk]:checked").map((c) => c.dataset.bk);
+  if (!keys.length) { $("#auto-status").textContent = "Rien de coché."; return; }
+  e.target.disabled = true; $("#auto-status").textContent = "En cours…";
+  try {
+    const r = await post("/api/duplicates/auto/apply", { base_keys: keys });
+    autoBox.innerHTML = `<p style="color:var(--ok)"><b>${nf.format(r.set_aside)} copie(s) mise(s) de côté</b> pour ${nf.format(r.groups)} livre(s). Elles iront dans le dossier « Doublons » au rangement final ; rien n'est effacé.</p>`;
+    load(true);
+  } catch (err) { $("#auto-status").textContent = err.message; e.target.disabled = false; }
+});
+const PAGE = 25;
+
+const tail = (p) => p.split("/").slice(-3).join("/");
+// One file per group is the original (the radio); the others are copies. The largest file is proposed as the original.
+function cand(i, ext, isOriginal, groupKey) {
+  return `<div class="cand ${isOriginal ? "orig" : ""}" data-file="${i.file_id}" data-work="${i.work_id}">
+    <label style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;cursor:pointer">
+      <input type="radio" name="o-${esc(groupKey)}" value="${i.file_id}" ${isOriginal ? "checked" : ""} aria-label="C'est l'original">
+      <span><span class="badge" style="color:var(--muted)">${esc(ext.slice(1))}</span><b>${esc(i.title)}</b> <span class="muted num">${size(i.size)}</span>${i.year ? ` <span class="muted">${esc(i.year)}</span>` : ""}${i.isbn ? ` <span class="muted small">ISBN ${esc(i.isbn)}</span>` : ""}
+        <span class="role small">${isOriginal ? "original" : "copie"}</span>
+        <span class="small muted path" style="display:block" title="${esc(i.path)}">${esc(tail(i.path))}</span></span></label>
+    <div class="acts"><a class="btn" href="/lire?f=${i.file_id}" target="_blank" style="text-decoration:none">Lire</a></div></div>`;
+}
+function group(g) {
+  const first = g.items[0], biggest = g.items.reduce((m, i) => (i.size > m.size ? i : m), g.items[0]);
+  return `<article class="grp" data-key="${esc(g.base_key)}"><div class="head">
+    <h3>${esc(first.title)}<span class="muted small" style="font-family:var(--sans);font-weight:400"> ${esc(first.author || "")}</span></h3>
+    <button class="btn" data-distinct="${esc(g.base_key)}" title="Par exemple deux tomes qui portent le même titre">Ce sont des livres différents</button></div>
+    <p class="small muted" style="margin:6px 0 0">Cochez l'<b>original</b> : le plus gros fichier est proposé. Les autres sont des <b>copies</b>.</p>
+    ${g.items.map((i) => cand(i, g.ext, i === biggest, g.base_key)).join("")}
+    <div class="acts" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" data-keep="1" title="Les copies quittent la bibliothèque et iront dans le dossier Doublons au rangement final. Rien n'est effacé.">Garder l'original, mettre les copies de côté</button>
+      <button class="btn" data-compare="1" title="Ouvre les livres l'un à côté de l'autre, pour comparer la qualité et fusionner les informations">Comparer côte à côte</button></div></article>`;
+}
+
+async function load(reset) {
+  if (reset) { offset = 0; $("#groups").innerHTML = ""; }
+  const r = await api(`/api/duplicates/similar?offset=${offset}&limit=${PAGE}&q=${encodeURIComponent(query)}`);
+  total = r.total;
+  $("#groups").insertAdjacentHTML("beforeend", r.groups.map(group).join(""));
+  offset += r.groups.length;
+  $("#count").textContent = total ? `${nf.format(total)} livres possiblement en double. Les tailles les plus proches viennent en premier.` : "Aucun doublon à examiner.";
+  $("#more").hidden = offset >= total;
+}
+
+$("#groups").addEventListener("click", async (e) => {
+  const keep = e.target.closest("[data-keep]"), cmp = e.target.closest("[data-compare]"), dist = e.target.closest("[data-distinct]");
+  try {
+    if (cmp) {
+      const ids = [...new Set($$(".cand", cmp.closest(".grp")).map((c) => +c.dataset.work))];
+      selection.save(ids); location.href = "/fusion"; return;
+    }
+    if (keep) {
+      const grp = keep.closest(".grp"), original = $("input:checked", grp);
+      if (!original) return;
+      keep.disabled = true; keep.textContent = "En cours…";
+      for (const c of $$(".cand", grp)) if (c.dataset.file !== original.value) await post("/api/duplicates/hide", { file_id: +c.dataset.file });
+      grp.remove();
+    }
+    if (dist) {
+      await post("/api/duplicates/distinct", { base_key: dist.dataset.distinct });
+      dist.closest(".grp").remove();
+    }
+    $$("#groups .grp").forEach((g) => { if ($$(".cand", g).length < 2) g.remove(); });  // one file left: nothing to compare
+  } catch (err) { $("#count").textContent = err.message; }
+});
+$("#more").onclick = () => load(false);
+$("#form").addEventListener("submit", (e) => { e.preventDefault(); query = $("#q").value.trim().toLowerCase(); load(true); });
+
+async function loadExact() {
+  const s = await api("/api/duplicates/summary");
+  const x = s.exact;
+  $("#exactbox").innerHTML = `<p><b>${nf.format(x.files)}</b> fichiers des dossiers d'origine sont des copies exactes (même SHA1) de <b>${nf.format(x.unique)}</b> livres déjà sur le disque, soit <b>${(x.bytes / 1e9).toFixed(1)} Go</b> qui pourront être libérés lors du ménage des sources.</p>
+    <p class="muted">Ce ménage ne se fait qu'après le contrôle d'intégrité du disque externe et une seconde sauvegarde.</p>
+    <h3 style="font:600 16px var(--serif)">Dossiers qui contiennent le plus de copies</h3>
+    <table class="folders">${x.folders.map((f) => `<tr><td class="path" style="word-break:break-all">${esc(f.folder)}</td><td class="num">${nf.format(f.files)}</td></tr>`).join("")}</table>
+    <p class="muted">Copies mises de côté : ${nf.format(s.similar.hidden)}. Livres déclarés différents : ${nf.format(s.similar.decided_distinct)}.</p>`;
+}
+
+function tab(which) {
+  $("#similar").hidden = which !== "similar"; $("#exact").hidden = which !== "exact";
+  $("#t-similar").setAttribute("aria-selected", which === "similar"); $("#t-exact").setAttribute("aria-selected", which === "exact");
+  if (which === "exact") loadExact().catch((e) => { $("#exactbox").textContent = e.message; });
+}
+$("#t-similar").onclick = () => tab("similar"); $("#t-exact").onclick = () => tab("exact");
+load(true).catch((e) => { $("#count").textContent = e.message; });
+</script>
+</body>
+</html>

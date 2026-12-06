@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séries</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="series">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <div class="head"><h1>Séries</h1><p class="lede num" id="stats">&nbsp;</p></div>
+    <p><button class="btn" id="ai-series" title="L'IA cherche les séries et les numéros de tome des livres qui n'en ont pas. Le coût est annoncé avant l'envoi ; vous validez dans « Suggestions IA ».">IA : chercher des séries…</button></p>
+    <div class="bar">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Nom de la série ou de l'auteur" autofocus aria-label="Rechercher une série">
+      </div>
+      <label class="small muted">Trier par <select id="sort"><option value="name">Nom</option><option value="count">Nombre de tomes</option></select></label>
+    </div>
+    <div class="grid" id="results"></div>
+    <div id="sentinel"></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>document.addEventListener("DOMContentLoaded", () => { $("#ai-series").onclick = () => openAiDialog({ scope: "no_series", feature: "series" }); });</script>
+<script>
+const state = { q: "", sort: "name", offset: 0, total: 0, seq: 0, busy: false };
+async function load(reset) {
+  if (state.busy && !reset) return;
+  if (reset) { state.offset = 0; $("#results").innerHTML = ""; }
+  const seq = ++state.seq; state.busy = true;
+  try {
+    const r = await api(`/api/series?q=${encodeURIComponent(state.q)}&sort=${state.sort}&limit=40&offset=${state.offset}`);
+    if (seq !== state.seq) return;
+    state.total = r.total; state.offset += r.items.length;
+    $("#results").insertAdjacentHTML("beforeend", r.items.map((s) => `<a class="card kind-series" href="/serie?k=${encodeURIComponent(s.series_key)}" style="text-decoration:none;color:inherit">
+      ${stackBox(s.covers, s.n, s.n > 1 ? "tomes" : "tome")}<div class="t">${esc(s.series)}</div><div class="a">${esc(s.author || "")}</div></a>`).join(""));
+    $("#stats").textContent = `${nf.format(state.total)} séries`;
+  } catch (e) { $("#stats").textContent = e.message; } finally { if (seq === state.seq) state.busy = false; }
+}
+let timer;
+$("#q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value; load(true); }, 250); });
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; load(true); });
+gridObserver(() => { if (state.offset < state.total) load(false); });
+load(true);
+</script>
+</body>
+</html>

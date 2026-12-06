@@ -1,0 +1,101 @@
+{
+ "batchcomplete": "",
+ "query": {
+  "normalized": [
+   {
+    "from": "File:Peter_F_Hamilton_20090315_Salon_du_livre_1.jpg",
+    "to": "File:Peter F Hamilton 20090315 Salon du livre 1.jpg"
+   }
+  ],
+  "pages": {
+   "6243375": {
+    "pageid": 6243375,
+    "ns": 6,
+    "title": "File:Peter F Hamilton 20090315 Salon du livre 1.jpg",
+    "imagerepository": "local",
+    "imageinfo": [
+     {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/11/Peter_F_Hamilton_20090315_Salon_du_livre_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Peter_F_Hamilton_20090315_Salon_du_livre_1.jpg",
+      "descriptionshorturl": "https://commons.wikimedia.org/w/index.php?curid=6243375",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2009-03-15 22:58:53",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Peter F Hamilton 20090315 Salon du livre 1",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "GFDL|Taken with Canon EOS 350D|Personality rights warning|CC-BY-SA-3.0,2.5,2.0,1.0|Peter F. Hamilton|License migration redundant|Self-published work|Media supported by Wikimedia France|Files by User:Okki|Salon du livre de Paris, 2009|Salon du livre, Paris, 2009 - Supported by Wikimedia France",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Autograph session with Peter F. Hamilton at Salon du livre 2009 (Paris, France)",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2009-03-15",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "Georges Seguin (<a href=\"//commons.wikimedia.org/wiki/User:Okki\" title=\"User:Okki\">Okki</a>)",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 3.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 3.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "personality",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-sa-3.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

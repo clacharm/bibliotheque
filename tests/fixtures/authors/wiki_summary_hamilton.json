@@ -1,0 +1,49 @@
+{
+ "type": "standard",
+ "title": "Peter F. Hamilton",
+ "displaytitle": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Peter F. Hamilton</span></span>",
+ "namespace": {
+  "id": 0,
+  "text": ""
+ },
+ "wikibase_item": "Q455495",
+ "titles": {
+  "canonical": "Peter_F._Hamilton",
+  "normalized": "Peter F. Hamilton",
+  "display": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Peter F. Hamilton</span></span>"
+ },
+ "pageid": 248765,
+ "thumbnail": {
+  "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Peter_F_Hamilton_20090315_Salon_du_livre_1.jpg/330px-Peter_F_Hamilton_20090315_Salon_du_livre_1.jpg?utm_source=fr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "width": 330,
+  "height": 496
+ },
+ "originalimage": {
+  "source": "https://upload.wikimedia.org/wikipedia/commons/1/11/Peter_F_Hamilton_20090315_Salon_du_livre_1.jpg?utm_source=fr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "width": 2308,
+  "height": 3468
+ },
+ "lang": "fr",
+ "dir": "ltr",
+ "revision": "239340709",
+ "tid": "5486635c-abcb-11f1-94cc-95add164a14a",
+ "timestamp": "2026-09-08T21:22:01Z",
+ "description": "auteur de romans de science-fiction",
+ "description_source": "central",
+ "content_urls": {
+  "desktop": {
+   "page": "https://fr.wikipedia.org/wiki/Peter_F._Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Peter_F._Hamilton?action=history",
+   "edit": "https://fr.wikipedia.org/wiki/Peter_F._Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Peter_F._Hamilton"
+  },
+  "mobile": {
+   "page": "https://fr.wikipedia.org/wiki/Peter_F._Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Special:History/Peter_F._Hamilton",
+   "edit": "https://fr.wikipedia.org/wiki/Peter_F._Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Peter_F._Hamilton"
+  }
+ },
+ "extract": "Peter F. Hamilton, né le 2 mars 1960 dans le comté de Rutland du Royaume-Uni, est un écrivain de science-fiction britannique, surtout connu pour ses œuvres de space opera.",
+ "extract_html": "<p><b>Peter F. Hamilton</b>, né le <time class=\"nowrap bday\" datetime=\"1960-03-02\">2 mars 1960</time> dans le comté de Rutland du Royaume-Uni, est un écrivain de science-fiction britannique, surtout connu pour ses œuvres de <i>space opera</i>.</p>"
+}

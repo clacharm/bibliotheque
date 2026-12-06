@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auteur</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="auteurs">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <div class="head"><h1 id="title" class="kind-author">Auteur</h1><p class="lede" id="sub">&nbsp;</p></div>
+    <p class="small"><a id="bulk" href="/lot">Corriger les informations de ses livres en masse (ce n'est pas un auteur ?)</a></p>
+    <div id="profile"></div>
+    <div class="bibbar" id="bibbar" hidden>
+      <span class="count num" id="count"></span>
+      <label><input type="checkbox" id="hide-absent"> Cacher les livres absents</label>
+    </div>
+    <div id="results"></div>
+  </main>
+</div>
+<aside id="detail" hidden aria-label="Fiche du livre"></aside>
+<script src="/static/app.js"></script>
+<script src="/static/detail.js"></script>
+<script>
+const key = new URLSearchParams(location.search).get("k") || "";
+$("#bulk").href = "/lot?as_series=1&author_key=" + encodeURIComponent(key.split(";")[0]);
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+let data = null, editing = null, busy = "";
+let pickingPage = null, notice = "", noticeKey = "";  // the form to name a Wikipedia page by hand; an error shown under it
+const HIDE = "auteur-cacher-absents";
+try { $("#hide-absent").checked = localStorage.getItem(HIDE) === "1"; } catch { /* storage may be blocked */ }
+
+const date = (iso) => {
+  const [y, m, d] = (iso || "").split("-");
+  return d ? `${+d === 1 ? "1er" : +d} ${MONTHS[m - 1]} ${y}` : m ? `${MONTHS[m - 1]} ${y}` : y || "";
+};
+const num = (n) => (n === null || n === undefined ? "" : `<span class="no">${n}</span>`);
+// A book recognised in the author's bibliography whose own record disagrees (not in the series, no or other volume number)
+const mismatch = (i) => i.known ? `<button type="button" class="fmt" data-fix="${esc(JSON.stringify(i.known))}" style="cursor:pointer;background:#fff3d6;color:#7a4b00;border:1px solid #e0b252" title="La bibliographie de l'auteur dit : ${esc(i.known.series)}${i.known.series_index != null ? ", tome " + i.known.series_index : ""} (« ${esc(i.known.entry)} »), mais la fiche du livre ${i.known.fields.includes("series") ? "n'est dans aucune série" : "n'a pas ce numéro"}. Cliquez pour compléter ou changer.">fiche à compléter</button>` : "";
+const owned = (i) => `<a class="card volume" href="/livres?q=${encodeURIComponent(i.work.title)}" data-id="${i.work.id}" style="text-decoration:none;color:inherit" title="Cliquer pour voir la fiche">
+  ${tick(i.work)}${num(i.index)}${coverBox(i.work)}<div class="t">${esc(i.work.title)}</div>
+  <div class="meta">${i.work.files.map((f) => `<span class="fmt">${esc(f.ext.slice(1))}</span>`).join("")}${paperChip(i.work)}${mismatch(i)}</div></a>`;
+// a book we do not have: same card, faded and not clickable; the title stays readable
+const absent = (i) => `<div class="card volume absent" title="Absent de la bibliothèque${i.title_alt ? " — titre original : " + esc(i.title_alt) : ""}">
+  ${num(i.index)}<div class="cover" style="--c:#8a9494"><div class="typo"><b>${esc(i.title)}</b><span>${i.year || ""}</span></div></div>
+  <div class="t">${esc(i.title)}</div><div class="meta">${i.year || ""}${i.year ? " · " : ""}absent</div></div>`;
+const item = (i) => (i.kind === "owned" ? owned(i) : absent(i));
+
+const pageForm = (k) => `<div class="page-pick">
+  <label>Adresse de la page Wikipédia de cet auteur<input id="wiki-url" type="url" placeholder="https://fr.wikipedia.org/wiki/Philip_Pullman" style="width:100%"></label>
+  <div class="actions"><button class="btn primary" data-act="use-page" data-key="${esc(k)}">Utiliser cette page</button><button class="btn" data-act="cancel-page" data-key="${esc(k)}">Annuler</button></div>
+  <span class="small muted">Collez l'adresse de l'article, en français ou dans une autre langue (l'article français est pris s'il existe). La biographie, le portrait et la liste des œuvres en seront tirés.</span></div>`;
+
+function profileHtml(p, name, k) {
+  const editingNow = editing === k;
+  if (p && p.no_bio) return `<div><p class="muted">Pas de biographie pour cet auteur.</p>${actions(p, k)}</div>`;
+  const facts = p ? [p.birth && `Né le ${date(p.birth)}`, p.death && `mort le ${date(p.death)}`, p.nationality,
+    p.website && `<a href="${esc(p.website)}" target="_blank" rel="noopener noreferrer">Site officiel</a>`].filter(Boolean) : [];
+  const portrait = p && p.image ? `<div><img class="portrait" src="${esc(p.image)}" alt="Portrait de ${esc(name)}">
+    <div class="portrait-credit">${esc(p.image_credit || "")} · <a href="${esc(p.image_page)}" target="_blank" rel="noopener noreferrer">source</a></div></div>` : "";
+  let body;
+  if (editingNow) {
+    body = `<div class="bio-edit"><textarea id="bio-text" aria-label="Biographie">${esc(p?.bio || "")}</textarea>
+      <div class="actions"><button class="btn primary" data-act="save-bio" data-key="${esc(k)}">Enregistrer</button><button class="btn" data-act="cancel-bio" data-key="${esc(k)}">Annuler</button></div>
+      <span class="small muted">Un texte vide supprime la biographie ; « Actualiser » retrouvera alors celle de Wikipédia.</span></div>`;
+  } else if (p && p.bio) {
+    const credit = p.edited ? "Texte rédigé à la main." : `Source : <a href="${esc(p.bio_source)}" target="_blank" rel="noopener noreferrer">Wikipédia</a> (CC BY-SA)`;
+    const wiki = p.wikipedia_url || p.bio_source;  // the full article, whether the text is Wikipedia's or was rewritten by hand
+    const more = wiki && /^https:\/\/[a-z]+\.wikipedia\.org\//.test(wiki)
+      ? `<p class="wiki-more"><a href="${esc(wiki)}" target="_blank" rel="noopener noreferrer">Lire la page complète sur Wikipédia →</a></p>` : "";
+    body = `<p class="bio">${esc(p.bio)}</p>${more}<div class="credit">${credit}</div>`;
+  } else {
+    body = `<p class="muted">${p && p.status === "none" ? "Aucune page trouvée pour cet auteur." : "Pas encore de biographie."} Utilisez « Actualiser depuis le web » ou écrivez-la vous-même.</p>`;
+  }
+  return `${portrait}<div>${facts.length ? `<div class="facts">${facts.map((f) => `<span>${f}</span>`).join("")}</div>` : ""}${body}${editingNow ? "" : actions(p, k)}
+    ${pickingPage === k && !editingNow ? pageForm(k) : ""}
+    ${notice && noticeKey === k ? `<p class="warn" role="alert">${esc(notice)}</p>` : ""}
+    ${p && p.match_note && !editingNow ? `<div class="small muted" style="margin-top:8px">Correspondance : ${esc(p.match_note)}${p.wikipedia_url ? ` — <a href="${esc(p.wikipedia_url)}" target="_blank" rel="noopener noreferrer">${esc(p.wikipedia_title || "page")}</a>` : ""}</div>` : ""}</div>`;
+}
+const actions = (p, k) => `<div class="actions">
+  <button class="btn" data-act="refresh" data-key="${esc(k)}" ${busy ? "disabled" : ""}>${busy === k ? "Recherche en cours…" : "Actualiser depuis le web"}</button>
+  <button class="btn" data-act="pick-page" data-key="${esc(k)}" title="Quand la recherche automatique ne trouve rien ou se trompe d'homonyme">Indiquer la page Wikipédia…</button>
+  ${p && p.no_bio ? "" : `<button class="btn" data-act="edit-bio" data-key="${esc(k)}">Modifier</button>`}
+  <button class="btn" data-act="no-bio" data-key="${esc(k)}">${p && p.no_bio ? "Chercher une biographie" : "Pas de biographie"}</button></div>`;
+
+const keys = key.split(";").filter(Boolean);
+const group = keys.length > 1;
+let groupData = null;
+
+const profileBox = (p, name, k) => `<section class="profile${p && p.image && !p.no_bio ? "" : " no-portrait"}">${group ? `<h2 style="grid-column:1/-1;margin:0"><a href="/auteur?k=${encodeURIComponent(k)}">${esc(name)}</a></h2>` : ""}${profileHtml(p, name, k)}</section>`;
+
+function render() {
+  const hide = $("#hide-absent").checked;
+  const keep = (items) => (hide ? items.filter((i) => i.kind === "owned") : items);
+  const grid = (items) => `<div class="grid">${keep(items).map(item).join("")}</div>`;
+  if (group) {
+    const g = groupData;
+    const names = g.persons.map((p) => p.author);
+    $("#title").innerHTML = `<span class="kind-tag">Auteur</span>${esc(names.join(" & "))}`; document.title = names.join(" & ");
+    $("#sub").textContent = `${g.works.length} livre${g.works.length > 1 ? "s" : ""} écrit${g.works.length > 1 ? "s" : ""} en commun`;
+    $("#profile").className = "";
+    $("#profile").innerHTML = g.persons.map((p) => profileBox(p.profile, p.author, p.key)).join("");
+    $("#bibbar").hidden = true;
+    const series = {};
+    for (const w of g.works) (series[w.series_key || ""] ||= { name: w.series, key: w.series_key, items: [] }).items.push({ kind: "owned", title: w.title, index: w.series_index, work: w });
+    $("#results").innerHTML = `<div class="row-series">Livres écrits ensemble</div>` + Object.values(series).map((s) =>
+      (s.key ? `<div class="row-series"><a class="kind-series" href="/serie?k=${encodeURIComponent(s.key)}"><span class="kind-tag">Série</span>${esc(s.name)}</a></div>` : "") + grid(s.items)).join("");
+    bind(); return;
+  }
+  const a = data, p = a.profile, b = a.bibliography;
+  $("#title").innerHTML = `<span class="kind-tag">Auteur</span>${esc(a.author)}`; document.title = a.author;
+  $("#sub").textContent = `${b.owned} livre${b.owned > 1 ? "s" : ""} possédé${b.owned > 1 ? "s" : ""}${b.series.length ? `, ${b.series.length} série${b.series.length > 1 ? "s" : ""}` : ""}`;
+  $("#profile").className = "";
+  $("#profile").innerHTML = profileBox(p, a.author, a.key);
+  $("#bibbar").hidden = !a.known_works;
+  $("#count").textContent = `possédés ${b.owned} / ${b.total}`;
+  const together = (a.coauthors || []).map((c) => `<a class="btn" style="text-decoration:none" href="/auteur?k=${encodeURIComponent(a.key + ";" + c.key)}">Avec ${esc(c.name)} · ${c.n} livre${c.n > 1 ? "s" : ""}</a>`).join(" ");
+  $("#results").innerHTML = (together ? `<p class="actions">${together}</p>` : "") +
+    b.series.filter((s) => keep(s.items).length).map((s) => `<div class="row-series">${s.key ? `<a class="kind-series" href="/serie?k=${encodeURIComponent(s.key)}"><span class="kind-tag">Série</span>${esc(s.series)}</a>` : esc(s.series)}
+      <span class="small muted num">possédés ${s.owned} / ${s.items.length}</span></div>${grid(s.items)}`).join("") +
+    (keep(b.alone).length ? `<div class="row-series">${b.series.length ? "Autres livres" : "Livres"}</div>${grid(b.alone)}` : "");
+  bind();
+}
+
+const put = (path, body) => api(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function reload() {
+  if (group) groupData = await api("/api/authors/group?keys=" + encodeURIComponent(key));
+  else data = await api("/api/authors/page?key=" + encodeURIComponent(key));
+}
+async function act(k, fn) {
+  busy = k; notice = ""; render();
+  try { await fn(); await reload(); pickingPage = null; } catch (e) { notice = e.message; noticeKey = k; }
+  busy = ""; editing = null; render();
+}
+function bind() {
+  document.querySelectorAll("[data-act]").forEach((el) => el.addEventListener("click", () => {
+    const k = el.dataset.key, what = el.dataset.act;
+    const person = group ? groupData.persons.find((x) => x.key === k).profile : data.profile;
+    if (what === "refresh") act(k, () => post("/api/authors/refresh", { key: k }));
+    else if (what === "pick-page") { pickingPage = k; notice = ""; render(); $("#wiki-url").focus(); }
+    else if (what === "cancel-page") { pickingPage = null; notice = ""; render(); }
+    else if (what === "use-page") { const v = $("#wiki-url").value.trim(); if (v) act(k, () => post("/api/authors/refresh", { key: k, title: v })); }
+    else if (what === "edit-bio") { editing = k; render(); $("#bio-text").focus(); }
+    else if (what === "cancel-bio") { editing = null; render(); }
+    else if (what === "save-bio") act("", () => put("/api/authors/bio", { key: k, bio: $("#bio-text").value }));
+    else if (what === "no-bio") act("", () => put("/api/authors/no-bio", { key: k, value: !(person && person.no_bio) }));
+  }));
+}
+$("#results").addEventListener("click", (e) => {  // a book opens its sheet in the side panel, as in « Tous les livres »
+  const c = e.target.closest(".card.volume[data-id]"); if (!c) return;
+  e.preventDefault();
+  const fix = e.target.closest("[data-fix]");
+  if (fix) fillFrom(c.dataset.id, JSON.parse(fix.dataset.fix)); else showDetail(c.dataset.id);
+});
+// the sheet opens with the bibliography's values filled in (marked as changed): check them, then Enregistrer
+async function fillFrom(id, known) {
+  await showDetail(id);
+  for (const [k, v] of [["series", known.series], ["series_index", known.series_index]]) {
+    const el = $(`#form [data-f="${k}"]`);
+    if (el && v !== null && v !== undefined && v !== "") { el.value = v; el.classList.add("dirty"); }
+  }
+  const st = $("#save-status"); st.className = "small muted";
+  st.textContent = `Valeurs de la bibliographie (« ${known.entry} ») : vérifiez puis enregistrez.`;
+}
+detailHooks.refresh = async () => { await reload(); render(); };
+$("#hide-absent").addEventListener("change", (e) => {
+  try { localStorage.setItem(HIDE, e.target.checked ? "1" : "0"); } catch { /* ignore */ }
+  render();
+});
+(async () => {
+  try { await reload(); render(); }
+  catch (e) { $("#sub").textContent = e.message; }
+})();
+</script>
+</body>
+</html>

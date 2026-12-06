@@ -1,0 +1,231 @@
+# Library structure and classification rules (see src/biblio/classify.py).
+#
+# Rules are tried in order on the ORIGINAL path; the first match wins.
+# `category` and `author` are templates filled with the regex named groups.
+# `keywords = "<name>"` appends a sub-folder chosen from [keywords.<name>] by file name.
+
+library_root = "~/Library/CloudStorage/Dropbox/Bibliotheque_Cedric"  # "~" is expanded; each machine can set its own (Réglages)
+collection_dir = "/Volumes/Extreme SSD/Livres_la_totales"  # where the bulk copy lands; the organiser moves books out of it
+unsorted = "_A-classer"
+
+# Categories offered in the classification UI (in addition to those already used).
+targets = [
+    "Romans/Science-fiction", "Romans/Fantasy", "Romans/Fantastique-Horreur", "Romans/Policier-Thriller",
+    "Romans/Historique", "Romans/Litterature-generale", "Romans/Classiques", "Romans/Jeunesse",
+    "Romans/Autres",
+    "Informatique/Python", "Informatique/Rust", "Informatique/C-Cpp", "Informatique/Web",
+    "Informatique/Bases-de-donnees", "Informatique/Linux-Systeme-Embarque", "Informatique/IA-Data",
+    "Informatique/Securite", "Informatique/Divers",
+    "Electronique-Electrotechnique", "Mecanique-Usinage", "Sciences", "Sante-Bien-etre",
+    "Sante-Bien-etre/Aromatherapie", "Sante-Bien-etre/Cuisine", "Sport", "Sport/Speleologie", "Bricolage", "Pedagogie", "Loisirs/Jeux-de-role",
+    "Documentation/Datasheets", "Documentation/Techniques-ingenieur",
+    "Revues/Speleologie", "Auto/Manuels-constructeurs",
+    "BD", "BD/Franco-belge", "BD/Manga", "BD/Comics",
+    "Articles/IA", "Articles/Informatique", "Articles/Electronique", "Articles/Sciences",
+    "Articles/Sante", "Articles/Speleologie", "Articles/Pedagogie", "Articles/Autres",
+]
+
+# Crowded shelves are split into alphabetical boxes: Auto/Manuels-constructeurs/<box>/<brand>.
+[[alpha_buckets]]
+prefix = "Auto/Manuels-constructeurs"
+ranges = ["A-C", "D-L", "M-N", "O-P", "Q-S", "T-Z"]
+
+# ---------------------------------------------------------------- manuals / magazines
+# Aromatherapy first: its books turn up in loisir folders, as EPUB and under names without any folder hint.
+[[rule]]
+pattern = 'Huille essentielle|huiles? essentielles?|arom[ao]th[eé]rapie|aromacolog|hydrolat'
+category = "Sante-Bien-etre/Aromatherapie"
+keywords = "aromatherapie"
+
+[[rule]]
+pattern = '/Mecanique  Auto/revues techniques/Peugeot_Vrac'
+category = "Auto/Manuels-constructeurs/Peugeot"
+
+[[rule]]
+pattern = '/Mecanique  Auto/revues techniques/(?P<brand>[^/]+)'
+category = "Auto/Manuels-constructeurs/{brand}"
+
+[[rule]]
+pattern = '/SPELEOLOGIE/Bibliotheque/Revues speleo/(?P<where>[^/]+)'
+category = "Revues/Speleologie/{where}"
+
+[[rule]]
+pattern = '/SPELEOLOGIE/'
+category = "Sport/Speleologie"
+
+# ---------------------------------------------------------------- scientific articles
+# The AI papers collected for the book project already come sorted in numbered themes ("03_attention-et-contexte-long").
+[[rule]]
+pattern = '/vers_agi_et_au_dela/articles/\d+_(?P<theme>[^/]+)'
+category = "Articles/IA/{theme}"
+
+[[rule]]
+pattern = '/Articles/'
+category = "Articles/Autres"
+
+# ---------------------------------------------------------------- the user's own books, one folder per project
+[[rule]]
+pattern = '/Mes_Livres/(?P<project>[^/]+)'
+category = "Mes-livres/{project}"
+
+# ---------------------------------------------------------------- documentation
+[[rule]]
+pattern = "Les techniques de l'ing"
+category = "Documentation/Techniques-ingenieur"
+
+[[rule]]
+pattern = '/datasheet'
+category = "Documentation/Datasheets"
+
+# ---------------------------------------------------------------- comics (BD): one folder per series
+[[rule]]
+pattern = '/Bande dessin[ée]e/(?P<series>[^/]+?) - T\d+[^/]*$'
+category = "BD/{series}"
+
+[[rule]]
+pattern = '/Bande dessin[ée]e/(?P<series>[^/]+)/'
+category = "BD/{series}"
+
+[[rule]]
+ext = [".cbz", ".cbr"]
+pattern = '/(?P<series>[^/]+)/[^/]+$'
+category = "BD/{series}"
+
+# Comics saved as PDF/EPUB: a folder called BD / Comics / Manga, or a well-known series at the start of the file name.
+[[rule]]
+pattern = '/(?:BDs?|Bandes? dessin[ée]es?|Comics?|Mangas?)/(?P<series>[^/]+)/'
+category = "BD/{series}"
+
+[[rule]]
+name_pattern = '^(?P<series>Thorgal|XIII|Ast[ée]rix|Lucky Luke|Blake et Mortimer|Largo Winch|Blacksad|Spirou|Gaston|Yoko Tsuno|Corto Maltese|Les Schtroumpfs|Boule et Bill|Iznogoud|Michel Vaillant|Bob Morane|Tintin|Lanfeust|Les Tuniques Bleues|Titeuf)\b'
+category = "BD/{series}"
+
+# ---------------------------------------------------------------- fiction
+[[rule]]
+pattern = '/Jeux de r[oô]le/(?P<game>[^/]+)'
+category = "Loisirs/Jeux-de-role/{game}"
+
+[[rule]]
+pattern = '(Collection SF|A2Z Collection - SF)[^/]*/(?P<author>[^/]+)/'
+category = "Romans/Science-fiction"
+author = "{author}"
+
+[[rule]]
+pattern = '(Collection Fantasy|A2Z Collection - Fantasy)[^/]*/(?P<author>[^/]+)/'
+category = "Romans/Fantasy"
+author = "{author}"
+
+[[rule]]
+pattern = '(Collection BitLit|BitLit ?& ?Misc)[^/]*/(?P<author>[^/]+)/'
+category = "Romans/Autres"
+author = "{author}"
+
+[[rule]]
+pattern = '/Calibre/Livre 1/(?P<author>[^/]+)/'
+category = "Romans/_Genre-a-definir"
+author = "{author}"
+
+[[rule]]
+pattern = '/(lecture loisir|Livre loisir)/'
+category = "Romans/_Genre-a-definir"
+
+# ---------------------------------------------------------------- technical
+[[rule]]
+pattern = '/mati[eè]re /Informatique/|/PDF info/|/BookIt/|Embeded Linux|/Python bundle/'
+category = "Informatique"
+keywords = "informatique"
+
+[[rule]]
+pattern = '/mati[eè]re /(Electronique|Electrotechnique|Automatique|livre elec)'
+category = "Electronique-Electrotechnique"
+
+[[rule]]
+pattern = '/mati[eè]re /(Mecanique|usinage)'
+category = "Mecanique-Usinage"
+
+[[rule]]
+pattern = '/mati[eè]re /(Physique|Mathematique|Calculatrice)'
+category = "Sciences"
+
+[[rule]]
+pattern = '/mati[eè]re /(medecine)|/EMT/huile|/EMT/Cuisine|/mati[eè]re /Cuisine'
+category = "Sante-Bien-etre"
+keywords = "sante"
+
+[[rule]]
+pattern = '/mati[eè]re /Sport'
+category = "Sport"
+
+[[rule]]
+pattern = '/EMT/bois|Travail du bois|/Bricolage/'
+category = "Bricolage"
+
+[[rule]]
+pattern = '/mati[eè]re /(Cours ecole primaire|Psycho peda)'
+category = "Pedagogie"
+
+# ---------------------------------------------------------------- fallbacks (unstructured folders)
+[[rule]]
+name_pattern = 'python|\brust\b|c\+\+|linux|kernel|javascript|\bsql\b|arduino|raspberry|embedded|machine learning|deep learning|programming|programmation|algorithm|cryptograph|django|react'
+category = "Informatique"
+keywords = "informatique"
+
+[[rule]]
+ext = [".epub"]
+category = "Romans/_Genre-a-definir"
+
+# ---------------------------------------------------------------- sub-folders by file name
+[keywords.informatique]
+# First match wins, so specific topics come before general ones. Labels may contain "/" (sub-folders).
+"Langages/Rust" = '\brust\b|cargo|tokio'
+"Langages/C-Cpp" = 'c\+\+|\bcpp\b|\bc programming\b|\blangage c\b|\bc language\b|ncurses|cpocket|\bc quick|programming with c\b|et c\b programmation|\bc99\b|\bc11\b|pointers? in c'
+"Langages/Python" = 'python|django|flask|pandas|numpy|scipy|matplotlib'
+"Langages/Java-Kotlin" = '\bjava\b|kotlin|spring|android'
+"Langages/JavaScript-TypeScript" = 'javascript|apps script|typescript|node\.?js|\bjs\b|ecmascript'
+"Langages/Go" = '\bgolang\b|\bgo (programming|in action)'
+"Langages/Shell-Scripts" = 'bash|shell ?scripts?|awk|\bsed\b|zsh'
+"Langages/Assembleur" = 'assembl(y|eur)|\basm\b|x86|arm assembly'
+"Langages/Autres" = 'haskell|\bocaml\b|lisp|scheme|prolog|perl|ruby|\bphp\b|\bc#|\.net|swift|scala|lua|fortran|\bvhdl\b|verilog'
+"Algorithmique/Structures-de-donnees" = 'data structures?|structures? de donn[ée]es|graph algorithm|arbres?\b'
+Algorithmique = 'algorithm|algorithme|algorithmique|complexit|competitive programming|leetcode|cormen'
+"Genie-logiciel/Architecture-Patterns" = 'design patterns?|clean (code|architecture)|refactoring|architecture|\bddd\b|domain.driven|microservices?'
+"Genie-logiciel/Tests-DevOps" = 'devops|docker|kubernetes|\bci/?cd\b|\bgit\b|testing|\btdd\b|ansible|terraform'
+"Genie-logiciel/Methodes" = 'agile|scrum|uml|merise|software engineering|g[ée]nie logiciel'
+"Web/Frontend" = 'html|css|react|angular|vue|bootstrap|tailwind|frontend|front-end'
+"Web/Backend" = 'django|rest api|graphql|laravel|express|backend|back-end|\bphp\b'
+Web = '\bweb\b|http|seo|wordpress'
+"Bases-de-donnees/SQL" = 'sql|mysql|postgres|oracle|mariadb|sqlite'
+"Bases-de-donnees/NoSQL" = 'mongo|redis|cassandra|nosql|elasticsearch|neo4j'
+Bases-de-donnees = 'database|base de donn[ée]es|\bbdd\b'
+"IA-Data/Deep-Learning" = 'deep learning|neural|tensorflow|pytorch|keras|transformers?|llm|large language'
+"IA-Data/Machine-Learning" = 'machine learning|scikit|apprentissage|data mining|reinforcement'
+"IA-Data/Statistiques-Data" = 'statistic|statistiques|data science|data analysis|big data|\br\b programming'
+"Securite/Cryptographie" = 'cryptograph|cryptologie|\baes\b|\brsa\b|blockchain'
+"Securite/Pentest-Reseau" = 'reverse engineering|pentest|hack|exploit|malware|penetration|kali|metasploit|forensic'
+Securite = 'security|s[ée]curit'
+"Reseaux/Protocoles" = 'tcp|\bip\b|network|r[ée]seau|wireless|wifi|modbus|\bcan\b bus|ethernet'
+"Systemes/Linux" = 'linux|unix|kernel|debian|ubuntu|\bposix\b|systemd'
+"Systemes/Embarque-Temps-reel" = 'embedded|embarqu|rtos|freertos|temps r[ée]el|real.time|yocto|buildroot|device drivers?'
+"Systemes/Systemes-exploitation" = 'operating systems?|syst[eè]mes? d.exploitation|windows|macos|virtuali[sz]ation'
+"Materiel/Microcontroleurs" = 'arduino|raspberry|beaglebone|stm32|esp32|\bpic\b|\bavr\b|microcontr[oô]l'
+"Materiel/FPGA" = 'fpga|vhdl|verilog|xilinx|altera'
+"Graphisme-Jeux/3D-Jeux" = 'opengl|vulkan|unity|unreal|game|jeu(x)? vid[ée]o|3d|shader|blender'
+"Calcul/Parallelisme-HPC" = 'parallel|concurren|cuda|\bhpc\b|\bmpi\b|gpu'
+"Compilation-Langages-formels" = 'compil|flex bison|parser|automat|types and programming|langages? formels?|lambda calcul'
+"Robotique/ROS-Robots" = 'robot|\bros\b|drones?|flight dynamics'
+"Signal-Image/Traitement-du-signal" = 'signal|\bdsp\b|filters?|compression|video coding|mpeg|h\.?264|wavelet|fourier'
+"Electronique-Numerique/Logique" = 'logic design|digital logic|logique|microcomputer|microprocess|computer design|computer architecture'
+"Calcul-scientifique/Matlab-Numerique" = 'matlab|numerical|numerique|octave|gnuplot|simulation|scientific computing|computational|physics'
+"Interfaces-graphiques/Qt-GUI" = '\bqt\d?\b|\bgui\b|gtk|tkinter|wxwidgets'
+Magazines = 'magpi|magazine|hackspace|linux pratique|\bmisc\b'
+Divers = '.*'
+
+[keywords.aromatherapie]
+Cours-praticien = 'praticien|ma[iî]tre|aromacologie|^\d{1,2}[._ ]'
+Fiches = 'fiche|tableau|m[ée]mo'
+Guides = '.*'
+
+[keywords.sante]
+Cuisine = 'pain|cuisine|recette|g[aâ]teau|viennoiserie|four'
+Plantes-Medecine = 'plantes?|phyto|m[ée]decine|naturo'
+Divers = '.*'

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noms des fichiers</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .report { margin-top: 16px; font-size: 14px; } .report h1 { font: 600 20px var(--serif); } .report h2 { font: 600 16px var(--serif); margin-top: 18px; }
+  .report ul { padding-left: 20px; } .report li { margin: 3px 0; } .report code { font-size: 12px; overflow-wrap: anywhere; }
+  .sample { font-size: 13px; display: grid; gap: 3px; margin-top: 8px; } .sample code { overflow-wrap: anywhere; }
+</style>
+</head>
+<body data-page="renommage">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Noms des fichiers</h1>
+    <p class="lede">Les fichiers sont renommés d'après leurs métadonnées : <code>Auteur_Titre_Serie_NN.epub</code>, ou <code>Auteur_Titre.epub</code> hors d'une série.
+      Lettres sans accent, chiffres et tirets seulement ; les mots d'un champ sont reliés par « - », les champs par « _ ». Le fichier reste dans son dossier, rien n'est copié ni supprimé,
+      et chaque lot peut être annulé.</p>
+    <section class="panel">
+      <div class="bar">
+        <label class="small"><input type="radio" name="scope" value="matching" checked> seulement les EPUB dont les métadonnées <b>sont les mêmes</b> dans l'EPUB et dans la bibliothèque (vérifiés, sans badge « différent »)</label>
+        <label class="small"><input type="radio" name="scope" value="validated"> les livres aux métadonnées validées (à la main, ou à 90 % et plus)</label>
+        <label class="small"><input type="radio" name="scope" value="all"> tous les livres</label>
+      </div>
+      <div class="bar" style="margin-top:6px">
+        <button class="btn" id="preview">Voir ce qui serait renommé</button>
+        <button class="btn primary" id="apply">Renommer</button>
+        <label class="small">limiter à <input type="number" id="limit" min="1" placeholder="tous" style="width:70px"> fichiers</label>
+        <button class="btn" id="undo" hidden>Annuler le dernier lot</button>
+      </div>
+      <div id="summary" class="small" style="margin-top:8px"></div>
+      <div id="sample" class="sample"></div>
+    </section>
+    <div id="progress" hidden style="margin-top:14px"><progress id="bar" max="1" value="0" style="width:100%"></progress>
+      <div class="bar" style="margin-top:4px"><span class="small muted" id="now"></span><button class="btn" id="stop">Arrêter</button></div></div>
+    <div id="error" class="err small"></div>
+    <div id="report" class="report"></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+let polling = null;
+const scope = () => document.querySelector('input[name="scope"]:checked').value;
+async function showReport() {
+  try { const r = await api("/api/rename/report"); await reportView($("#report"), r.markdown, r.path); } catch { /* none yet */ }
+}
+async function poll() {
+  const s = await api("/api/rename/status");
+  $("#progress").hidden = !s.running; ["preview", "apply", "undo"].forEach((id) => ($(`#${id}`).disabled = s.running));
+  $("#undo").hidden = !s.last_batch; $("#undo").textContent = `Annuler le dernier lot (${s.last_batch_count} fichier(s))`;
+  if (s.running) { $("#bar").max = s.total || 1; $("#bar").value = s.done; $("#now").textContent = `${s.phase === "undo" ? "Annulation" : "Renommage"} : ${s.done} sur ${s.total} · ${s.current}`; return; }
+  clearInterval(polling); polling = null;
+  $("#error").textContent = s.error ? "Erreur : " + s.error : "";
+  await showReport();
+}
+const watch = () => { if (!polling) { polling = setInterval(() => poll().catch(() => {}), 800); poll().catch(() => {}); } };
+$("#preview").onclick = async () => {
+  $("#error").textContent = ""; $("#summary").textContent = "Calcul…"; $("#sample").innerHTML = "";
+  try {
+    const r = await post("/api/rename/preview", { scope: scope() });
+    const left = Object.entries(r.left).filter(([, n]) => n).map(([why, n]) => `${nf.format(n)} ${esc(why)}`).join(" · ");
+    $("#summary").innerHTML = `<b class="num">${nf.format(r.to_rename)}</b> fichier(s) à renommer${left ? " · laissés : " + left : ""}.`;
+    $("#sample").innerHTML = r.sample.map((x) => `<div><code>${esc(x.from)}</code> → <code>${esc(x.to)}</code></div>`).join("")
+      + (r.to_rename > r.sample.length ? `<div class="muted">… et ${nf.format(r.to_rename - r.sample.length)} autres.</div>` : "");
+  } catch (e) { $("#summary").textContent = ""; $("#error").textContent = e.message; }
+};
+$("#apply").onclick = async () => {
+  const b = $("#apply");
+  if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Confirmer : renommer les fichiers maintenant"; setTimeout(() => { b.dataset.sure = ""; b.textContent = "Renommer"; }, 6000); return; }
+  b.dataset.sure = ""; b.textContent = "Renommer"; $("#error").textContent = ""; $("#report").innerHTML = "";
+  try { await post("/api/rename/apply", { scope: scope(), limit: +$("#limit").value || null }); watch(); } catch (e) { $("#error").textContent = e.message; }
+};
+$("#undo").onclick = async () => { $("#error").textContent = ""; $("#report").innerHTML = ""; try { await post("/api/rename/undo"); watch(); } catch (e) { $("#error").textContent = e.message; } };
+$("#stop").onclick = () => post("/api/rename/cancel").catch(() => {});
+api("/api/rename/status").then((s) => { $("#undo").hidden = !s.last_batch; $("#undo").textContent = `Annuler le dernier lot (${s.last_batch_count} fichier(s))`; if (s.running) watch(); else showReport(); }).catch((e) => ($("#error").textContent = e.message));
+</script>
+</body>
+</html>

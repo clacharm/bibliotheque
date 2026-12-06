@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auteurs</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="auteurs">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <div class="head"><h1>Auteurs</h1><p class="lede num" id="stats">&nbsp;</p></div>
+    <div class="bar">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Nom d'un auteur" autofocus aria-label="Rechercher un auteur">
+      </div>
+      <label class="small muted">Trier par <select id="sort"><option value="count">Nombre de livres</option><option value="name">Nom</option></select></label>
+    </div>
+    <div class="grid" id="results"></div>
+    <div id="sentinel"></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+const state = { q: "", sort: "count", offset: 0, total: 0, seq: 0, busy: false };
+async function load(reset) {
+  if (state.busy && !reset) return;
+  if (reset) { state.offset = 0; $("#results").innerHTML = ""; }
+  const seq = ++state.seq; state.busy = true;
+  try {
+    const r = await api(`/api/authors?q=${encodeURIComponent(state.q)}&sort=${state.sort}&limit=40&offset=${state.offset}`);
+    if (seq !== state.seq) return;
+    state.total = r.total; state.offset += r.items.length;
+    $("#results").insertAdjacentHTML("beforeend", r.items.map((a) => `<a class="card kind-author" href="/auteur?k=${encodeURIComponent(a.author_key)}" style="text-decoration:none;color:inherit">
+      ${stackBox(a.covers, a.n, a.n > 1 ? "livres" : "livre")}<div class="t">${esc(a.author)}</div><div class="a">${[a.group ? "écrits ensemble" : "", a.series ? `${a.series} série${a.series > 1 ? "s" : ""}` : "", a.shared ? `${a.shared} en commun` : ""].filter(Boolean).join(" · ") || "&nbsp;"}</div></a>`).join(""));
+    $("#stats").textContent = `${nf.format(state.total)} auteurs`;
+  } catch (e) { $("#stats").textContent = e.message; } finally { if (seq === state.seq) state.busy = false; }
+}
+let timer;
+$("#q").addEventListener("input", (e) => { clearTimeout(timer); timer = setTimeout(() => { state.q = e.target.value; load(true); }, 250); });
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; load(true); });
+gridObserver(() => { if (state.offset < state.total) load(false); });
+load(true);
+</script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chercher sur un disque</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin: 16px 0; padding: 12px 16px 16px; }
+  legend { font: 600 16px var(--serif); padding: 0 6px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .row input[type=text] { flex: 1; min-width: 260px; }
+  .exts label { display: inline-flex; gap: 4px; align-items: center; margin-right: 12px; }
+  table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.list td, table.list th { padding: 4px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .scroll { max-height: 460px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  .known { color: var(--muted); }
+  .ok { color: #2f6b3b; }
+</style>
+</head>
+<body data-page="chercher">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Chercher sur un disque</h1>
+    <p class="lede">Choisissez un disque, une clé USB ou un dossier : les livres trouvés sont listés, ceux déjà dans la bibliothèque sont repérés. Ceux que vous cochez sont copiés (jamais déplacés) dans les Nouveautés, où la page Importer vérifie les doublons et classe.</p>
+
+    <fieldset><legend>1. Où chercher ?</legend>
+      <div class="row" id="vols"></div>
+      <div class="row"><input type="text" id="dir" placeholder="/Volumes/MA_CLE ou ~/Documents/Livres" aria-label="Dossier à scanner"></div>
+      <div class="row exts" id="exts" role="group" aria-label="Formats">
+        <label><input type="checkbox" value=".epub" checked> EPUB</label><label><input type="checkbox" value=".pdf" checked> PDF</label>
+        <label><input type="checkbox" value=".mobi" checked> MOBI</label><label><input type="checkbox" value=".azw3" checked> AZW3</label>
+        <label><input type="checkbox" value=".djvu" checked> DJVU</label><label><input type="checkbox" value=".chm" checked> CHM</label><label><input type="checkbox" value=".cbz" checked> CBZ</label>
+        <label><input type="checkbox" value=".cbr" checked> CBR</label><label><input type="checkbox" value=".manuel.zip" checked> Manuel (PDF en sections)</label>
+        <label>Autre <input type="text" id="other" placeholder="ex. chm" style="width:90px"></label>
+        <label>Taille mini (Ko) <input type="number" id="min" value="50" min="0" style="width:90px"></label>
+      </div>
+      <div class="row"><button class="btn primary" id="scan">Chercher</button><span class="small muted" id="status" role="status"></span></div>
+    </fieldset>
+
+    <fieldset id="found" hidden><legend>2. Livres trouvés</legend>
+      <div class="row small" id="summary"></div>
+      <div class="row"><label><input type="checkbox" id="only-new" checked> Seulement ceux qui ne sont pas déjà dans la bibliothèque</label>
+        <input type="text" id="filter" placeholder="Filtrer par nom ou dossier" style="flex:1;min-width:200px"></div>
+      <div class="scroll"><table class="list" id="list"></table></div>
+      <div class="row"><button class="btn" id="all">Tout cocher (liste affichée)</button><button class="btn" id="none">Tout décocher</button>
+        <button class="btn primary" id="copy">Copier les livres cochés dans les Nouveautés</button></div>
+      <div id="result" role="status"></div>
+    </fieldset>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+const F = (id) => $("#" + id);
+let items = [], picked = new Set(), directory = "";
+
+(async () => {
+  try {
+    const v = await api("/api/discover/volumes");
+    F("vols").innerHTML = v.items.map((x) => `<button class="btn" data-dir="${esc(x.path)}">${esc(x.label)}</button>`).join("") || `<span class="muted small">Aucun disque détecté : saisissez un chemin.</span>`;
+  } catch { /* the field below still works */ }
+})();
+F("vols").addEventListener("click", (e) => { const b = e.target.closest("[data-dir]"); if (b) F("dir").value = b.dataset.dir; });
+
+function exts() {
+  const e = $$("#exts input[type=checkbox]:checked").map((c) => c.value);
+  if (F("other").value.trim()) e.push("." + F("other").value.trim().replace(/^\./, ""));
+  return e;
+}
+const shown = () => {
+  const q = F("filter").value.trim().toLowerCase(), onlyNew = F("only-new").checked;
+  return items.filter((i) => (!onlyNew || !i.in_library) && (!q || i.rel.toLowerCase().includes(q)));
+};
+function draw() {
+  const list = shown();
+  F("list").innerHTML = "<tr><th></th><th>Fichier</th><th>Taille</th><th></th></tr>" + list.slice(0, 1500).map((i) =>
+    `<tr class="${i.in_library ? "known" : ""}"><td><input type="checkbox" data-p="${esc(i.path)}" ${picked.has(i.path) ? "checked" : ""}></td>
+      <td><b>${esc(i.name)}</b><br><span class="small muted">${esc(i.rel)}</span></td><td class="num">${size(i.size)}</td><td>${i.in_library ? "déjà dans la bibliothèque" : ""}</td></tr>`).join("");
+  F("summary").textContent = `${nf.format(items.length)} fichier(s) trouvé(s), dont ${nf.format(items.filter((i) => !i.in_library).length)} nouveau(x). ${list.length > 1500 ? "Les 1 500 premiers sont affichés : filtrez pour affiner. " : ""}${picked.size} coché(s).`;
+}
+async function scan() {
+  F("status").textContent = "Recherche en cours…"; F("found").hidden = true; F("result").innerHTML = "";
+  try {
+    const d = await post("/api/discover/scan", { directory: F("dir").value.trim(), extensions: exts(), min_size: (+F("min").value || 0) * 1024 });
+    items = d.items; directory = d.directory; picked = new Set();
+    F("status").textContent = d.truncated ? "Trop de fichiers : seuls les premiers sont listés." : "";
+    F("found").hidden = false; draw();
+  } catch (e) { F("status").textContent = e.message; }
+}
+async function copy() {
+  if (!picked.size) { F("result").innerHTML = `<p>Cochez au moins un livre.</p>`; return; }
+  F("copy").disabled = true; F("result").innerHTML = `<p>Copie en cours…</p>`;
+  try {
+    const all = [...picked], done = [];
+    for (let i = 0; i < all.length; i += 25) {
+      const r = await post("/api/discover/copy", { directory, paths: all.slice(i, i + 25) });
+      done.push(r);
+      F("result").innerHTML = `<p>Copie en cours… ${Math.min(i + 25, all.length)} / ${all.length}</p>`;
+    }
+    const ok = done.reduce((n, r) => n + r.copied, 0), bad = done.flatMap((r) => r.results.filter((x) => x.error && x.error !== "Déjà copié"));
+    F("result").innerHTML = `<p class="ok"><b>${ok} livre(s) copié(s)</b> dans <code>${esc(done[0].folder)}</code>. <a href="/import">Ouvrir la page Importer</a> pour vérifier les doublons et classer.</p>
+      ${bad.length ? `<p class="small">${bad.length} échec(s) : ${bad.slice(0, 5).map((b) => esc(b.path.split("/").pop() + " — " + b.error)).join(" ; ")}</p>` : ""}`;
+    picked = new Set(); draw();
+  } catch (e) { F("result").innerHTML = `<p>${esc(e.message)}</p>`; }
+  F("copy").disabled = false;
+}
+F("scan").addEventListener("click", scan);
+F("dir").addEventListener("keydown", (e) => { if (e.key === "Enter") scan(); });
+F("only-new").addEventListener("change", draw);
+F("filter").addEventListener("input", draw);
+F("list").addEventListener("change", (e) => { const p = e.target.dataset.p; if (p) { e.target.checked ? picked.add(p) : picked.delete(p); draw(); } });
+F("all").addEventListener("click", () => { shown().forEach((i) => picked.add(i.path)); draw(); });
+F("none").addEventListener("click", () => { picked.clear(); draw(); });
+F("copy").addEventListener("click", copy);
+</script>
+</body>
+</html>

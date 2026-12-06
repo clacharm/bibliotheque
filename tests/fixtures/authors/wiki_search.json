@@ -1,0 +1,39 @@
+{
+ "batchcomplete": "",
+ "continue": {
+  "sroffset": 5,
+  "continue": "-||"
+ },
+ "query": {
+  "searchinfo": {
+   "totalhits": 3364
+  },
+  "search": [
+   {
+    "ns": 0,
+    "title": "Peter F. Hamilton",
+    "pageid": 248765
+   },
+   {
+    "ns": 0,
+    "title": "L'Étoile de Pandore",
+    "pageid": 4277860
+   },
+   {
+    "ns": 0,
+    "title": "Vide",
+    "pageid": 3215164
+   },
+   {
+    "ns": 0,
+    "title": "Le Dieu nu (roman de Peter F. Hamilton)",
+    "pageid": 792836
+   },
+   {
+    "ns": 0,
+    "title": "La Trilogie du Vide",
+    "pageid": 3245683
+   }
+  ]
+ }
+}

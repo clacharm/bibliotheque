@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Série</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="series">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <div class="head"><h1 id="title" class="kind-series">Série</h1><p class="lede" id="sub">&nbsp;</p></div>
+    <div class="small muted" id="missing"></div>
+    <p class="small"><a id="bulk" href="/lot">Corriger les informations de cette série en masse</a></p>
+    <div class="grid" id="results"></div>
+  </main>
+</div>
+<aside id="detail" hidden aria-label="Fiche du livre"></aside>
+<script src="/static/app.js"></script>
+<script src="/static/detail.js"></script>
+<script>
+const key = new URLSearchParams(location.search).get("k");
+$("#bulk").href = "/lot?series_key=" + encodeURIComponent(key || "");
+const volumeText = (n) => String(Math.round(n * 100) / 100).replace(".", ",");  // 2.5 shows as 2,5
+const volumeLabel = (n) => (n === null || n === undefined ? "" : `<span class="no">${volumeText(n)}</span>`);
+(async () => {
+  try {
+    const s = await api("/api/series/detail?key=" + encodeURIComponent(key));
+    $("#title").innerHTML = `<span class="kind-tag">Série</span>${esc(s.series)}`; document.title = s.series;
+    $("#sub").innerHTML = `${s.author_key ? `<a class="kind-author" style="color:var(--author)" href="/auteur?k=${encodeURIComponent(s.author_key)}"><span class="kind-tag kind-author">Auteur</span>${esc(s.author)}</a>` : esc(s.author || "")} · ${s.works.length} livre${s.works.length > 1 ? "s" : ""}`;
+    const owned = new Set(s.works.map((w) => w.series_index));
+    const cells = s.works.map((w) => `<a class="card volume" href="/livres?q=${encodeURIComponent(w.title)}" data-id="${w.id}" style="text-decoration:none;color:inherit" title="Cliquer pour voir la fiche">
+      ${tick(w)}${volumeLabel(w.series_index)}${coverBox(w)}<div class="t">${esc(w.title)}</div>
+      <div class="meta">${w.files.map((f) => `<span class="fmt">${esc(f.ext.slice(1))}</span>`).join("")}${paperChip(w)}</div></a>`);
+    // gaps between volume 1 and the last known volume, shown dashed at their place
+    const gaps = s.missing.map((n) => ({ n, html: `<div class="card volume gap"><span class="no">${n}</span><div class="cover"><span>absent</span></div><div class="t muted">Tome ${n}</div></div>` }));
+    const all = [...s.works.map((w, i) => ({ n: w.series_index ?? 999 + i, html: cells[i] })), ...gaps].sort((a, b) => a.n - b.n);
+    $("#results").innerHTML = all.map((x) => x.html).join("");
+    if (s.missing.length) $("#missing").textContent = `Tomes absents de la bibliothèque : ${s.missing.join(", ")}.`;
+    $$("#results .volume[data-id]").forEach((el) => el.addEventListener("click", (e) => { e.preventDefault(); showDetail(el.dataset.id); }));
+  } catch (e) { $("#sub").textContent = e.message; }
+})();
+</script>
+</body>
+</html>

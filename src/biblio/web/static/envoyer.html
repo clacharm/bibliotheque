@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Envoyer vers une liseuse</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  fieldset { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin: 16px 0; padding: 12px 16px 16px; }
+  legend { font: 600 16px var(--serif); padding: 0 6px; }
+  table.list { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.list td, table.list th { padding: 5px 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .scroll { max-height: 420px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  .dev { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; }
+  .ok { color: #2f6b3b; } .warn { color: #8a5a00; } .bad { color: #a12b2b; }
+  progress { width: 100%; height: 10px; }
+</style>
+</head>
+<body data-page="livres">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Envoyer vers une liseuse</h1>
+    <p class="lede">Choisissez l'appareil : chaque livre part dans le meilleur format que cet appareil sait lire, converti si besoin (MOBI/AZW3 en EPUB, DJVU en PDF). Rien n'est modifié dans la bibliothèque.</p>
+
+    <fieldset><legend>1. Les livres choisis</legend>
+      <div id="books" class="small muted">Chargement…</div>
+    </fieldset>
+
+    <fieldset><legend>2. L'appareil</legend>
+      <div id="devices" class="small muted">Recherche des appareils…</div>
+      <p><button class="btn" id="refresh" type="button">Chercher à nouveau</button></p>
+    </fieldset>
+
+    <fieldset><legend>3. Envoi</legend>
+      <p><button class="btn primary" id="go" type="button" disabled>Envoyer</button>
+        <button class="btn" id="eject" type="button" hidden>Éjecter la Kobo (elle importe alors les livres)</button></p>
+      <progress id="bar" max="1" value="0" hidden></progress>
+      <div id="summary" class="small" role="status"></div>
+      <div class="scroll" id="resbox" hidden><table class="list" id="results"></table></div>
+    </fieldset>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+const CHUNK = 5;  // a few books per request: the progress bar moves, and one slow book does not freeze everything
+const F = (id) => document.getElementById(id);
+let works = [], devices = [], chosen = null;
+
+async function loadBooks() {
+  const ids = selection.ids();
+  if (!ids.length) { F("books").innerHTML = `Aucun livre choisi. Cochez des livres dans <a href="/livres">la liste</a>, une série ou une page d'auteur, puis revenez ici.`; return; }
+  const got = await Promise.allSettled(ids.map((id) => api(`/api/works/${id}`)));
+  works = got.filter((r) => r.status === "fulfilled").map((r) => r.value);
+  if (!works.length) { F("books").innerHTML = `Les livres choisis n'existent plus dans la bibliothèque. <button class="btn" id="clear-sel">Vider la sélection</button>`; refreshGo(); return; }
+  F("books").innerHTML = `<div class="scroll"><table class="list">${works.map((w) =>
+    `<tr><td>${esc(w.title)}<div class="muted">${esc(w.author || "")}</div></td>
+     <td class="muted">${[...new Set(w.files.map((f) => f.ext.slice(1)))].map(esc).join(", ")}</td>
+     <td><button class="btn" data-drop="${w.id}" aria-label="Retirer ${esc(w.title)}">Retirer</button></td></tr>`).join("")}</table></div>
+     <p class="muted">${works.length} livre${works.length > 1 ? "s" : ""}.</p>`;
+  refreshGo();
+}
+
+async function loadDevices() {
+  F("devices").textContent = "Recherche des appareils…";
+  try {
+    devices = (await api("/api/devices")).devices;
+    if (!devices.length) { F("devices").innerHTML = "Aucun appareil détecté. Branchez une Kobo en USB, ou la reMarkable avec l'interface web USB activée, puis cliquez sur « Chercher à nouveau »."; chosen = null; }
+    else {
+      chosen = chosen && devices.some((d) => d.id === chosen) ? chosen : devices[0].id;
+      F("devices").innerHTML = devices.map((d) => `<label class="dev"><input type="radio" name="dev" value="${esc(d.id)}" ${d.id === chosen ? "checked" : ""}>
+        <span><strong>${esc(d.label)}</strong> <span class="muted">lit ${d.formats.map((x) => x.slice(1)).join(", ")}${d.free ? ` · ${size(d.free)} libres` : ""}</span></span></label>`).join("");
+    }
+  } catch (e) { F("devices").textContent = "Erreur : " + e.message; }
+  refreshGo();
+}
+
+function refreshGo() {
+  const dev = devices.find((d) => d.id === chosen);
+  F("go").disabled = !(works.length && dev);
+  F("go").textContent = works.length ? `Envoyer ${works.length} livre${works.length > 1 ? "s" : ""}${dev ? " vers " + dev.label : ""}` : "Envoyer";
+  F("eject").hidden = !(dev && dev.kind === "kobo");
+}
+
+const STATUS = {
+  sent: ["Envoyé", "ok"], skipped: ["Déjà sur l'appareil", "muted"], unsupported: ["Format non lu", "warn"], error: ["Échec", "bad"],
+};
+
+async function send() {
+  const dev = devices.find((d) => d.id === chosen);
+  if (!dev || !works.length) return;
+  F("go").disabled = true; F("bar").hidden = false; F("bar").value = 0; F("resbox").hidden = false; F("results").innerHTML = "";
+  const counts = {}, ids = works.map((w) => w.id);
+  for (let i = 0; i < ids.length; i += CHUNK) {
+    F("summary").textContent = `Envoi… ${Math.min(i + CHUNK, ids.length)} / ${ids.length}`;
+    try {
+      const r = await post("/api/send/works", { device_id: dev.id, work_ids: ids.slice(i, i + CHUNK) });
+      for (const x of r.results) {
+        counts[x.status] = (counts[x.status] || 0) + 1;
+        const [label, cls] = STATUS[x.status] || [x.status, ""];
+        F("results").insertAdjacentHTML("beforeend", `<tr><td>${esc(x.title || "#" + x.work_id)}</td><td class="${cls}">${label}</td><td class="muted">${esc(x.detail)}</td></tr>`);
+      }
+    } catch (e) {  // the device went away or the disk is unplugged: stop at once and say so
+      F("results").insertAdjacentHTML("beforeend", `<tr><td colspan="3" class="bad">${esc(e.message)}</td></tr>`);
+      counts.error = (counts.error || 0) + ids.length - i;
+      break;
+    }
+    F("bar").value = Math.min(i + CHUNK, ids.length) / ids.length;
+  }
+  F("bar").hidden = true;
+  const part = (k, word) => (counts[k] ? `${counts[k]} ${word}` : "");
+  F("summary").textContent = [part("sent", "envoyé(s)"), part("skipped", "déjà présent(s)"), part("unsupported", "format non lu"), part("error", "échec(s)")].filter(Boolean).join(" · ") || "Rien à envoyer.";
+  refreshGo();
+}
+
+document.addEventListener("click", async (e) => {
+  if (e.target.id === "clear-sel") { selection.clear(); paintSelection(); loadBooks(); return; }
+  const drop = e.target.closest("[data-drop]");
+  if (drop) { selection.toggle(drop.dataset.drop); paintSelection(); loadBooks(); }
+});
+document.addEventListener("change", (e) => { if (e.target.name === "dev") { chosen = e.target.value; refreshGo(); } });
+F("refresh").onclick = loadDevices;
+F("go").onclick = send;
+F("eject").onclick = async () => {
+  try { F("summary").textContent = (await post(`/api/devices/${encodeURIComponent(chosen)}/eject`)).message; } catch (e) { F("summary").textContent = e.message; }
+  loadDevices();
+};
+loadBooks(); loadDevices();
+</script>
+</body>
+</html>

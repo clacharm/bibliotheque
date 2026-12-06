@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corriger le texte</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  body { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100vh; overflow: hidden; }
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--nav-bg); color: var(--nav-ink); }
+  header a, header button { color: var(--nav-ink); background: rgba(255, 255, 255, 0.1); border: 0; border-radius: var(--radius); padding: 6px 12px; text-decoration: none; cursor: pointer; font: inherit; }
+  header a:hover, header button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+  header button:disabled { opacity: 0.4; cursor: default; }
+  header button.save { background: var(--accent); color: #1b1305; font-weight: 600; }
+  header .t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 16px var(--serif); }
+  header .t small { font: 13px var(--sans); color: var(--nav-muted); margin-left: 8px; }
+  #progress { padding: 8px 16px 10px; background: var(--paper); border-bottom: 1px solid var(--line); }
+  #progress .line { display: flex; gap: 16px; flex-wrap: wrap; align-items: baseline; margin-bottom: 6px; }
+  #progress b { font: 600 16px var(--serif); }
+  .work { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); min-height: 0; }
+  #listcol { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; border-right: 1px solid var(--line); background: var(--paper); }
+  #listcol .tabs { margin: 10px 12px; }
+  #list { overflow-y: auto; }
+  .w { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .w[aria-selected="true"] { background: var(--soft); box-shadow: inset 3px 0 0 var(--accent); }
+  .w .word { font: 600 15px var(--serif); overflow-wrap: anywhere; }
+  .w .n { color: var(--muted); font-size: 12.5px; margin-left: 6px; font-family: var(--sans); font-weight: 400; }
+  .w .best { border: 1px solid var(--line); background: var(--ground); border-radius: var(--radius); padding: 3px 10px; cursor: pointer; font-size: 13.5px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .w .best:hover { border-color: var(--ink); }
+  .w .sub { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+  .w.fixed .word, .w.kept .word { text-decoration: line-through; color: var(--muted); }
+  #log { border-top: 1px solid var(--line); padding: 6px 12px; font-size: 13px; max-height: 30vh; overflow-y: auto; }
+  #log summary { cursor: pointer; color: var(--muted); }
+  #log li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+  #log ul { list-style: none; margin: 6px 0; padding: 0; }
+  #log button { border: 0; background: none; color: var(--danger); cursor: pointer; padding: 0 4px; }
+  #ctx { overflow-y: auto; padding: 22px clamp(16px, 3vw, 44px) 40px; }
+  #ctx h2 { font: 600 28px/1.2 var(--serif); margin: 0 0 4px; overflow-wrap: anywhere; }
+  .sugs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .sugs button { border: 1px solid var(--line); background: var(--paper); border-radius: 999px; padding: 4px 14px; cursor: pointer; font: 600 15px var(--serif); }
+  .sugs button:hover, .sugs button.first { border-color: var(--ink); }
+  .sugs small { font: 12px var(--sans); color: var(--muted); margin-left: 4px; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .acts input { flex: 1 1 200px; font-size: 16px; }
+  .para { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; font: 18px/1.65 var(--serif); margin: 14px 0 8px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .para mark { background: color-mix(in srgb, var(--accent) 38%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+  #ptext { width: 100%; min-height: 120px; font: 16px/1.55 var(--serif); resize: vertical; }
+  .nav { display: flex; gap: 8px; align-items: center; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 18px; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12px var(--sans); background: var(--paper); }
+  dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); width: min(620px, 94vw); padding: 22px; }
+  dialog::backdrop { background: rgba(10, 15, 30, 0.45); }
+  dialog h3 { font: 600 20px var(--serif); margin: 0 0 10px; }
+  dialog ul { padding-left: 18px; max-height: 38vh; overflow-y: auto; font-size: 14px; }
+  dialog mark { background: color-mix(in srgb, var(--accent) 38%, transparent); color: inherit; }
+  dialog .acts { justify-content: flex-end; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: 8px; z-index: 20; }
+  @media (max-width: 820px) { .work { grid-template-columns: 1fr; grid-template-rows: 42vh minmax(0, 1fr); } #listcol { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <a href="/livres" id="back">← Livres</a>
+  <div class="t" id="title">Corriger le texte</div>
+  <a id="read" href="#" hidden>Lire</a>
+  <a id="workshop" href="#" hidden>Atelier EPUB</a>
+  <button class="save" id="save" disabled>Enregistrer le livre corrigé</button>
+</header>
+<div id="progress"><div class="line"><span id="count" class="muted">Analyse du livre en cours…</span><span id="note" class="small muted"></span></div>
+  <div class="meter"><i id="meter" style="width:0"></i></div></div>
+<div class="work">
+  <section id="listcol" aria-label="Mots suspects">
+    <div class="tabs" id="tabs" role="group" aria-label="Filtre">
+      <button data-f="open" aria-pressed="true">À examiner</button><button data-f="done" aria-pressed="false">Corrigés</button><button data-f="all" aria-pressed="false">Tous</button>
+    </div>
+    <div id="list" tabindex="0" role="listbox" aria-label="Liste des mots"></div>
+    <details id="log"><summary id="logsum">Corrections</summary><ul id="loglist"></ul></details>
+  </section>
+  <section id="ctx" aria-live="polite"><p class="muted">Choisissez un mot dans la liste.</p></section>
+</div>
+<dialog id="confirm"><h3 id="ctitle"></h3><p class="muted" id="cinfo"></p><ul id="clist"></ul>
+  <div class="acts"><button class="btn" id="cno">Annuler</button><button class="btn primary" id="cyes" autofocus>Remplacer partout</button></div></dialog>
+<div id="toast" hidden></div>
+<script src="/static/app.js"></script>
+<script>
+let id = new URLSearchParams(location.search).get("f");
+let S = null;            // the state sent by the server (analysis + corrections)
+let filter = "open", sel = null, occ = 0, ctx = null, shown = 80;
+const base = () => `/api/editor/${id}`;
+const isDone = (i) => i.status === "fixed" || i.status === "kept";
+const current = () => (S && S.items.find((i) => i.word === sel)) || null;
+
+function toast(text) {
+  const t = $("#toast"); t.textContent = text; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), 2600);
+}
+const wrap = async (fn) => { try { return await fn(); } catch (e) { toast(e.message); } };
+
+function paint() {
+  const p = S.progress;
+  $("#count").innerHTML = `<b class="num">${nf.format(p.open)}</b> mots à examiner, <b class="num">${nf.format(p.fixed)}</b> corrigés` +
+    (p.kept ? `, <span class="num">${nf.format(p.kept)}</span> gardés tel quel` : "");
+  $("#note").textContent = `${nf.format(S.words)} mots dans le livre${S.dirty ? " · modifications non enregistrées" : S.output ? " · enregistré" : ""}`;
+  $("#meter").style.width = p.total ? (100 * (p.total - p.open)) / p.total + "%" : "100%";
+  $("#save").disabled = !S.dirty;
+  window.onbeforeunload = S.dirty ? () => "Des corrections ne sont pas enregistrées." : null;
+  paintList(); paintLog();
+}
+
+function paintList() {
+  const items = S.items.filter((i) => (filter === "all" ? true : filter === "done" ? isDone(i) || i.done : !isDone(i)));
+  $("#list").innerHTML = items.slice(0, shown).map((i) => {
+    const best = i.suggestions[0];
+    const state = i.status === "fixed" ? `corrigé : ${esc(i.replaced_by ?? "")}` : i.status === "kept" ? "gardé tel quel" : i.status === "partial" ? `${i.done}/${i.count} corrigés` : "";
+    return `<div class="w ${i.status}" role="option" data-w="${esc(i.word)}" aria-selected="${i.word === sel}">
+      <span class="word">${esc(i.word)}<span class="n num">×${i.count}</span></span>
+      ${best && !isDone(i) ? `<button class="best" data-best="${esc(best.word)}" title="Corriger partout par « ${esc(best.word)} »">→ ${esc(best.word)}</button>` : "<span></span>"}
+      ${state ? `<span class="sub">${state}</span>` : ""}</div>`;
+  }).join("") + (items.length > shown ? `<div class="w" id="more"><span class="word muted">Afficher la suite (${nf.format(items.length - shown)})</span></div>` : "") ||
+    `<p class="empty" style="padding:24px 16px">${filter === "open" ? "Plus aucun mot à examiner." : "Rien ici."}</p>`;
+}
+
+function paintLog() {
+  $("#logsum").textContent = `Corrections (${S.corrections.length})`;
+  $("#loglist").innerHTML = S.corrections.map((c, n) => {
+    const what = c.op === "word" ? `« ${esc(c.old)} » → « ${esc(c.new)} » partout` : c.op === "occurrence" ? `« ${esc(c.old)} » → « ${esc(c.new)} » (une fois)` : `paragraphe modifié`;
+    return `<li><span>${what}</span><button data-undo="${n}" title="Annuler cette correction">Annuler</button></li>`;
+  }).join("");
+}
+
+async function select(word, keepOcc = false) {
+  sel = word;
+  const it = current();
+  if (!keepOcc) occ = Math.max(0, it ? it.occurrences.findIndex((o) => !handled(it, o)) : 0);
+  paintList();
+  const row = $(`.w[aria-selected="true"]`); if (row) row.scrollIntoView({ block: "nearest" });
+  await showContext();
+}
+// An occurrence is handled when a rule or an edit covers it (the server reports it per word; here per paragraph).
+const handled = (it, o) => it.status === "fixed" || it.status === "kept" ||
+  S.corrections.some((c) => (c.op === "word" && c.old === it.word) || ((c.op === "occurrence" || c.op === "paragraph") && c.doc === S.docs[o[0]] && c.para === o[1] && (c.op === "paragraph" || c.start === o[2])));
+
+async function showContext() {
+  const it = current();
+  if (!it) { $("#ctx").innerHTML = `<p class="muted">Choisissez un mot dans la liste.</p>`; return; }
+  const [d, p, s, e] = it.occurrences[occ];
+  ctx = await api(`${base()}/context?d=${d}&p=${p}`);
+  const sugs = it.suggestions.map((x, k) => `<button data-sug="${esc(x.word)}" class="${k ? "" : "first"}">${esc(x.word)}<small>${esc(x.why)}</small></button>`).join("");
+  const o = ctx.original;
+  $("#ctx").innerHTML = `
+    <h2>${esc(it.word)}</h2>
+    <div class="muted small">${it.count} occurrence${it.count > 1 ? "s" : ""} · ${it.kind === "space" ? "espace avant l'apostrophe" : it.kind === "join" ? "mot coupé" : "mot inconnu du dictionnaire"}${it.status === "kept" ? " · gardé tel quel" : ""}</div>
+    <div class="sugs">${sugs || '<span class="muted small">Aucune suggestion : saisissez la correction.</span>'}</div>
+    <div class="acts"><input type="text" id="free" placeholder="Corriger par…" value="${esc(it.suggestions[0]?.word ?? "")}" aria-label="Correction" autocomplete="off" spellcheck="false">
+      <button class="btn primary" id="all">Corriger partout (${it.count})</button><button class="btn" id="one">Cette occurrence</button><button class="btn" id="keep">${it.status === "kept" ? "Ne plus garder" : "Garder tel quel"}</button></div>
+    <div class="nav"><button class="btn" id="prev" aria-label="Occurrence précédente">‹</button><span class="num small muted">Occurrence ${occ + 1} / ${it.occurrences.length} · ${esc(ctx.chapter)}</span><button class="btn" id="next" aria-label="Occurrence suivante">›</button></div>
+    <div class="para">${esc(o.slice(0, s))}<mark>${esc(o.slice(s, e))}</mark>${esc(o.slice(e))}</div>
+    <label class="small muted" for="ptext">Texte du paragraphe${ctx.current !== o ? " (avec les corrections déjà faites)" : ""}</label>
+    <textarea id="ptext" spellcheck="false">${esc(ctx.current)}</textarea>
+    <div class="acts"><button class="btn" id="psave">Enregistrer le paragraphe</button>${ctx.current !== o ? '<button class="btn" id="preset">Revenir au texte d\'origine</button>' : ""}</div>
+    <p class="hint"><kbd>↑</kbd> <kbd>↓</kbd> mot précédent / suivant · <kbd>Entrée</kbd> corriger partout par la suggestion · <kbd>g</kbd> garder tel quel · <kbd>←</kbd> <kbd>→</kbd> occurrences · <kbd>/</kbd> saisir la correction</p>`;
+}
+
+function update(state, word = sel) {
+  S = state; paint();
+  if (word && S.items.some((i) => i.word === word)) return select(word, true);
+  sel = null; return showContext();
+}
+
+function advance() {   // next word that still needs a look
+  const open = S.items.filter((i) => !isDone(i));
+  if (!open.length) { sel = null; showContext(); toast("Plus aucun mot à examiner."); return; }
+  const i = open.findIndex((x) => x.word === sel);
+  select(open[Math.min(Math.max(i, 0), open.length - 1)].word);
+}
+
+// ----- replace everywhere, after a preview the user confirms
+async function replaceAll(old, value) {
+  if (value === old) return toast("La correction est identique au mot.");
+  const pv = await post(`${base()}/preview`, { old });
+  $("#ctitle").textContent = `Remplacer « ${old} » par « ${value} » partout ?`;
+  $("#cinfo").textContent = `${pv.count} occurrence${pv.count > 1 ? "s" : ""} dans le livre.` + (pv.count > pv.contexts.length ? ` Aperçu des ${pv.contexts.length} premières :` : "");
+  $("#clist").innerHTML = pv.contexts.map((c) => `<li>${esc(c.before)}<mark>${esc(c.word)}</mark>${esc(c.after)}</li>`).join("");
+  const dlg = $("#confirm");
+  const ok = await new Promise((resolve) => { $("#cyes").onclick = () => resolve(true); $("#cno").onclick = () => resolve(false); dlg.oncancel = () => resolve(false); dlg.showModal(); });
+  dlg.close();
+  if (!ok) return;
+  await update(await post(`${base()}/replace-all`, { old, new: value, expected: pv.count }));
+  toast(`« ${old} » remplacé ${pv.count} fois.`);
+  advance();
+}
+
+document.addEventListener("click", (ev) => wrap(async () => {
+  const t = ev.target;
+  if (t.closest("#tabs button")) { filter = t.dataset.f; shown = 80; $$("#tabs button").forEach((b) => b.setAttribute("aria-pressed", b === t)); return paintList(); }
+  if (t.dataset.best) { ev.stopPropagation(); sel = t.closest(".w").dataset.w; return replaceAll(sel, t.dataset.best); }
+  if (t.closest("#more")) { shown += 200; return paintList(); }
+  const row = t.closest(".w[data-w]"); if (row) return select(row.dataset.w);
+  if (t.dataset.undo !== undefined) return update(await api(`${base()}/corrections/${t.dataset.undo}`, { method: "DELETE" }));
+  const it = current(); if (!it) return;
+  if (t.dataset.sug) { $("#free").value = t.dataset.sug; return $("#free").focus(); }
+  if (t.id === "all") return replaceAll(it.word, $("#free").value);
+  if (t.id === "one") {
+    const [d, p, s, e] = it.occurrences[occ], old = ctx.original.slice(s, e);
+    await update(await post(`${base()}/replace-one`, { d, p, start: s, end: e, old, new: $("#free").value }));
+    return step(1, true);
+  }
+  if (t.id === "keep") return update(await post(`${base()}/${it.status === "kept" ? "unkeep" : "keep"}`, { word: it.word }));
+  if (t.id === "prev") return step(-1);
+  if (t.id === "next") return step(1);
+  if (t.id === "psave") { const [d, p] = it.occurrences[occ]; return update(await post(`${base()}/paragraph`, { d, p, text: $("#ptext").value })); }
+  if (t.id === "preset") { const [d, p] = it.occurrences[occ]; return update(await post(`${base()}/paragraph`, { d, p, text: ctx.original })); }
+}));
+
+function step(dir, skipHandled = false) {
+  const it = current(); if (!it) return;
+  const n = it.occurrences.length;
+  for (let k = 1; k <= n; k++) {
+    const j = (occ + dir * k + n * k) % n;
+    if (!skipHandled || !handled(it, it.occurrences[j])) { occ = j; return showContext(); }
+  }
+  advance();
+}
+
+document.addEventListener("keydown", (ev) => wrap(async () => {
+  const typing = ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName);
+  if (typing) { if (ev.key === "Enter" && document.activeElement.id === "free") { ev.preventDefault(); const it = current(); if (it) replaceAll(it.word, $("#free").value); } else if (ev.key === "Escape") document.activeElement.blur(); return; }
+  if ($("#confirm").open || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  const it = current();
+  const visible = $$("#list .w[data-w]").map((r) => r.dataset.w);
+  const move = (d) => { const i = visible.indexOf(sel); const w = visible[Math.min(visible.length - 1, Math.max(0, i + d))]; if (w) select(w); };
+  if (ev.key === "ArrowDown" || ev.key === "j") { ev.preventDefault(); move(1); }
+  else if (ev.key === "ArrowUp" || ev.key === "k") { ev.preventDefault(); move(-1); }
+  else if (ev.key === "ArrowRight") step(1);
+  else if (ev.key === "ArrowLeft") step(-1);
+  else if (ev.key === "/") { ev.preventDefault(); const f = $("#free"); if (f) { f.focus(); f.select(); } }
+  else if (ev.key === "Enter" && it && !isDone(it)) { ev.preventDefault(); replaceAll(it.word, $("#free").value); }
+  else if (ev.key === "g" && it) update(await post(`${base()}/${it.status === "kept" ? "unkeep" : "keep"}`, { word: it.word })).then(() => it.status !== "kept" && advance());
+}));
+
+$("#save").onclick = () => wrap(async () => {
+  $("#save").disabled = true; $("#save").textContent = "Enregistrement…";
+  try {
+    const r = await post(`${base()}/save`);
+    id = String(r.file_id); history.replaceState(null, "", "/editer?f=" + id);
+    $("#read").href = "/lire?f=" + id; $("#read").hidden = false;
+    $("#workshop").href = "/atelier?f=" + id; $("#workshop").hidden = false;
+    toast(`Livre corrigé enregistré (${r.paragraphs} paragraphes modifiés). L'original est conservé, masqué de la bibliothèque.`);
+    await update(await api(`${base()}/analysis`));
+  } finally { $("#save").textContent = "Enregistrer le livre corrigé"; if (S) $("#save").disabled = !S.dirty; }
+});
+
+(async () => {
+  if (!id) { $("#count").textContent = "Aucun livre choisi : ouvrez-le depuis sa fiche."; return; }
+  $("#back").onclick = (e) => { e.preventDefault(); appGoBack("/livres"); };
+  try {
+    S = await api(`${base()}/analysis`);
+    $("#title").innerHTML = `${esc(S.file.title)}<small>${esc(S.file.author || "")}</small>`;
+    document.title = "Corriger : " + S.file.title;
+    $("#read").href = "/lire?f=" + id; $("#read").hidden = false;
+    $("#workshop").href = "/atelier?f=" + id; $("#workshop").hidden = false;
+    paint();
+    const first = S.items.find((i) => !isDone(i));
+    if (first) await select(first.word);
+    else $("#ctx").innerHTML = `<p class="muted">Aucun mot suspect dans ce livre.</p>`;
+  } catch (e) { $("#count").textContent = "Analyse impossible : " + e.message; }
+})();
+</script>
+</body>
+</html>

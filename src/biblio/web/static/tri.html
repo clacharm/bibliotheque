@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tri des doublons</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; overflow: hidden; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; padding: 8px 14px; background: var(--nav-bg); color: var(--nav-ink); }
+  .top a, .top button { color: var(--nav-ink); background: rgba(255,255,255,.12); border: 0; border-radius: var(--radius); padding: 6px 12px; text-decoration: none; cursor: pointer; font: inherit; }
+  .top a:hover, .top button:hover { background: rgba(255,255,255,.22); }
+  .top .count { font-weight: 600; }
+  .top .hint { color: var(--nav-muted); font-size: 13px; margin-left: auto; }
+  .top label { display: flex; gap: 5px; align-items: center; font-size: 14px; }
+  .top input[type=number] { width: 60px; }
+  .top .diff { background: #c58a2b; color: #111; font-weight: 600; }
+  #stage { min-height: 0; display: grid; gap: 1px; background: var(--line); }
+  .pane { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; background: var(--paper); }
+  .pane.first { box-shadow: inset 0 4px 0 var(--ok); }
+  .pane.chosen { outline: 3px solid var(--ok); outline-offset: -3px; }
+  .top kbd { background: rgba(255,255,255,.18); border-radius: 4px; padding: 0 5px; font-size: 12px; margin-left: 3px; }
+  .pane header { padding: 8px 12px 4px; min-height: 74px; }
+  .pane header .role { font: 600 12px var(--sans); color: var(--muted); }
+  .pane.first header .role { color: var(--ok); }
+  .pane header b { font: 600 16px var(--serif); display: block; }
+  .pane iframe { width: 100%; height: 100%; border: 0; }
+  .pane footer { padding: 6px 12px 10px; border-top: 1px solid var(--line); }
+  .meta-grid { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 13px; margin-bottom: 8px; }
+  .meta-grid dt { color: var(--muted); } .meta-grid dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta-grid dd.d { background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 3px; padding: 0 4px; }
+  .pick { width: 100%; padding: 12px; font: 600 16px var(--sans); background: var(--ink); color: var(--paper); border: 0; border-radius: var(--radius); cursor: pointer; }
+  .pick:hover { background: color-mix(in srgb, var(--ink) 82%, var(--ok)); }
+  .btn.rework.on { background: color-mix(in srgb, var(--warn) 30%, var(--paper)); border-color: var(--warn); font-weight: 600; }
+  .pick kbd { background: rgba(255,255,255,.2); border-radius: 4px; padding: 0 6px; margin-left: 6px; font-size: 13px; }
+  #msg { margin: auto; max-width: 56ch; padding: 24px; text-align: center; }
+  #msg h2 { font: 600 22px var(--serif); }
+  #toast { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 16px; border-radius: 999px; font-size: 14px; z-index: 20; }
+  #toast[hidden] { display: none; }
+</style>
+</head>
+<body data-page="tri">
+<div class="top">
+  <a href="/doublons" id="leave" title="Retour aux listes">← Listes</a>
+  <button id="prev" title="Revenir au groupe précédent (touche B)">‹ Précédent <kbd>B</kbd></button>
+  <span class="count" id="count">Chargement…</span>
+  <button id="next-btn" title="Groupe suivant (touche N)">Suivant › <kbd>N</kbd></button>
+  <button id="different" title="Touche D">Livres différents <kbd>D</kbd></button>
+  <button id="skip" title="Touche S">Passer <kbd>S</kbd></button>
+  <button id="finish" class="diff" title="Applique tous les choix en attente et quitte">Terminer et appliquer (<span id="pending">0</span>)</button>
+  <label><input type="checkbox" id="sync" checked> Pages ensemble</label>
+  <label>PDF p. <input type="number" id="pdf-page" min="1" value="1"></label>
+  <span class="hint">Rien n'est appliqué avant « Terminer » : on peut revenir en arrière et changer d'avis · ← → au clavier : tous les livres · flèches d'un lecteur : celui-là seul · 1 à 4 : original</span>
+</div>
+<div id="stage"><div id="msg" class="muted">Chargement…</div></div>
+<div id="toast" hidden></div>
+<script src="/static/app.js"></script>
+<script>
+const FIELDS = [["Auteur", "author"], ["Série", "series"], ["Année", "year"], ["Éditeur", "publisher"], ["Langue", "language"], ["ISBN", "isbn"], ["Rayon", "category"]];
+const HIST = "tri-choix";
+const stage = $("#stage");
+// every group seen, in order, with the choice made ("original" / "different" / "skip" / null = not decided yet).
+// Nothing reaches the library until "Terminer": the choices live in this tab and can be changed at will.
+let hist = (() => { try { return JSON.parse(sessionStorage.getItem(HIST) || "[]"); } catch { return []; } })();
+let cursor = hist.length, group = null;
+const saveHist = () => { try { sessionStorage.setItem(HIST, JSON.stringify(hist)); } catch { /* storage may be blocked */ } };
+const pending = () => hist.filter((h) => h.action === "original" || h.action === "different").length;
+const tail = (p) => p.split("/").slice(-2).join("/");
+function toast(text) { const t = $("#toast"); t.textContent = text; t.hidden = false; clearTimeout(window._tt); window._tt = setTimeout(() => (t.hidden = true), 2200); }
+window.addEventListener("beforeunload", (e) => { if (pending()) { e.preventDefault(); e.returnValue = ""; } });
+
+function pane(it, i, first, entry) {
+  const d = (k) => (!first && String(it[k] ?? "") !== String(group.items[0][k] ?? "") ? "d" : "");
+  const sim = it.text_similarity !== null && it.text_similarity !== undefined ? ` · <span style="color:var(--ok)">texte identique à ${Math.round(it.text_similarity * 100)} %</span>` : "";
+  const chosen = entry && entry.action === "original" && entry.keep === it.file_id;
+  return `<section class="pane ${first ? "first" : ""} ${chosen ? "chosen" : ""}" data-i="${i}">
+    <header><span class="role">${chosen ? "✔ Votre choix : original · " : ""}${first ? "Ma proposition" : "Autre exemplaire"} · ${esc(it.ext.slice(1))} · ${size(it.size)}${sim}</span>
+      <b title="${esc(it.title)}">${esc(it.title)}</b><span class="small muted" title="${esc(it.path)}">${esc(tail(it.path))}</span></header>
+    <iframe title="Aperçu ${i + 1}" src="/lire?f=${it.file_id}&embed=1"></iframe>
+    <footer><dl class="meta-grid">${FIELDS.map(([label, k]) => `<dt>${label}</dt><dd class="${d(k)}" title="${esc(it[k] ?? "")}">${esc(it[k] ?? "—")}</dd>`).join("")}</dl>
+      <div style="display:flex;gap:8px"><button class="pick" data-pick="${i}" style="flex:1">C'est l'original <kbd>${i + 1}</kbd></button>
+        ${it.ext === ".epub" ? `<button class="btn rework ${it.rework ? "on" : ""}" data-rework="${it.file_id}" title="Ce fichier devra être réparé ou corrigé (mise en page, orthographe) : il reste dans la bibliothèque, marqué">${it.rework ? "À retravailler ✓" : "À retravailler"}</button>` : ""}</div></footer></section>`;
+}
+
+function banner(entry) {
+  const text = !entry ? "" : entry.action === "original" ? "Choix enregistré : un original (modifiable)" : entry.action === "different" ? "Choix enregistré : livres différents (modifiable)" : entry.action === "skip" ? "Groupe passé (modifiable)" : "Choix annulé : à décider";
+  return text ? `<div style="grid-column:1/-1;background:var(--accent);color:#111;padding:4px 12px;font-size:13px;font-weight:600">${text} · <a href="#" id="undo-choice" style="color:#111">annuler ce choix</a></div>` : "";
+}
+function draw(r, entry) {
+  group = r;
+  stage.style.gridTemplateColumns = `repeat(${r.items.length}, minmax(0, 1fr))`;
+  stage.style.gridTemplateRows = entry ? "auto minmax(0, 1fr)" : "minmax(0, 1fr)";
+  stage.innerHTML = banner(entry) + r.items.map((it, i) => pane(it, i, i === 0, entry)).join("");
+  const done = hist.length;
+  $("#count").textContent = `${entry ? `Groupe ${cursor + 1} sur ${done} déjà vus` : `${nf.format(r.remaining)} groupe${r.remaining > 1 ? "s" : ""} à trier`}` + (r.more ? ` · +${r.more} autre(s) exemplaire(s) : ils reviendront` : "");
+  $("#pending").textContent = pending();
+  $("#prev").disabled = cursor === 0;
+  $("#next-btn").disabled = false;
+  $("#pdf-page").value = 1;
+}
+async function show() {
+  $("#pending").textContent = pending();
+  if (cursor < hist.length) { draw(hist[cursor].group, hist[cursor]); return; }
+  try {
+    const r = await post("/api/duplicates/review", { exclude: hist.map((h) => h.gid) });
+    if (r.done) { group = null; $("#count").textContent = "Plus de groupe à trier"; stage.style.gridTemplateColumns = "1fr"; stage.style.gridTemplateRows = "minmax(0, 1fr)";
+      stage.innerHTML = `<div id="msg"><h2>Plus aucun doublon à trier</h2><p class="muted">${pending() ? `${pending()} choix en attente : cliquez sur « Terminer et appliquer ».` : "Tout est traité."}</p></div>`; $("#prev").disabled = cursor === 0; return; }
+    draw(r, null);
+  } catch (e) { stage.innerHTML = `<div id="msg"><h2>Erreur</h2><p class="muted">${esc(e.message)}</p></div>`; }
+}
+function record(action, keep = null) {
+  if (!group) return;
+  const entry = { gid: group.gid, base_key: group.base_key, action, keep, group };
+  if (cursor < hist.length) hist[cursor] = entry; else hist.push(entry);
+  cursor += 1; saveHist(); show();
+}
+function pick(i) { if (group && group.items[i]) { record("original", group.items[i].file_id); toast(`Original : ${group.items[i].title} (appliqué à la fin)`); } }
+const different = () => record("different");
+const skip = () => record("skip");
+function back() { if (cursor > 0) { cursor -= 1; show(); } }
+function forward() { if (cursor < hist.length) { cursor += 1; show(); } else skip(); }
+async function finish() {
+  const todo = hist.filter((h) => h.action === "original" || h.action === "different");
+  if (!todo.length) { location.href = "/doublons"; return; }
+  $("#finish").disabled = true; $("#finish").innerHTML = `Application… (<span id="pending">${pending()}</span>)`;
+  try {
+    const r = await post("/api/duplicates/apply_decisions", { decisions: todo.map((h) => ({ action: h.action, base_key: h.base_key, keep_file_id: h.keep, file_ids: h.group.items.map((it) => it.file_id) })) });
+    hist = []; cursor = 0; saveHist();
+    stage.style.gridTemplateColumns = "1fr"; stage.style.gridTemplateRows = "minmax(0, 1fr)";
+    stage.innerHTML = `<div id="msg"><h2>Choix appliqués</h2><p>${r.set_aside} copie(s) mise(s) de côté, ${r.different} groupe(s) déclaré(s) différent(s).</p>
+      <p class="muted">Les copies iront dans le dossier « Doublons » au rangement final ; rien n'est effacé.</p><p><a class="btn primary" href="/tri" style="text-decoration:none">Continuer le tri</a> <a class="btn" href="/doublons" style="text-decoration:none">Retour aux listes</a></p></div>`;
+    $("#count").textContent = "Terminé"; $("#finish").textContent = "Terminé";
+  } catch (e) {
+    // the error stays on screen: a toast that fades is how "nothing happens" looked like
+    stage.insertAdjacentHTML("afterbegin", `<div style="grid-column:1/-1;background:var(--danger);color:#fff;padding:8px 14px;font-weight:600">Les choix n'ont pas pu être appliqués : ${esc(e.message)}. Ils restent en attente, réessayez.</div>`);
+    $("#finish").disabled = false; $("#finish").innerHTML = `Terminer et appliquer (<span id="pending">${pending()}</span>)`;
+  }
+}
+
+// ---- pages turned together ----
+const frames = () => $$("#stage iframe").map((f) => f.contentWindow);
+const syncing = () => $("#sync").checked;
+function stepAll(dir) {
+  frames().forEach((w) => { try { w.pageStep?.(dir); } catch { /* reader not ready */ } });
+  const box = $("#pdf-page"); box.value = Math.max(1, +box.value + dir); pdfTo();
+}
+function pdfTo() { frames().forEach((w) => { try { w.gotoPage?.(+$("#pdf-page").value || 1); } catch { /* not a PDF */ } }); }
+$("#pdf-page").addEventListener("change", pdfTo);
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin) return;
+  if (e.data?.type === "bib-step" && syncing()) frames().forEach((w) => { if (w !== e.source) { try { w.pageStep?.(e.data.dir); } catch { /* ignore */ } } });
+  if (e.data?.type === "bib-key") handleKey(e.data.key);
+});
+function handleKey(key) {
+  const k = key.toLowerCase();
+  if (/^[1-4]$/.test(key)) pick(+key - 1);
+  else if (k === "d") different();
+  else if (k === "s") skip();
+  else if (k === "b" || key === "Backspace") back();
+  else if (k === "n") forward();
+}
+document.addEventListener("keydown", (e) => {
+  if ((e.target.matches && e.target.matches("input, select, textarea")) || e.metaKey || e.ctrlKey) return;
+  if (e.key === "ArrowRight" && syncing()) { e.preventDefault(); stepAll(1); }
+  else if (e.key === "ArrowLeft" && syncing()) { e.preventDefault(); stepAll(-1); }
+  else handleKey(e.key);
+});
+stage.addEventListener("click", async (e) => {
+  const w = e.target.closest("[data-rework]");
+  if (w) {
+    const on = !w.classList.contains("on");
+    try { await post("/api/works/rework", { file_id: +w.dataset.rework, on }); w.classList.toggle("on", on); w.textContent = on ? "À retravailler ✓" : "À retravailler"; toast(on ? "Marqué à retravailler : il reste dans la bibliothèque" : "Marque retirée"); }
+    catch (err) { toast(err.message); }
+    return;
+  }
+  const b = e.target.closest("[data-pick]"); if (b) pick(+b.dataset.pick);
+  if (e.target.id === "undo-choice") { e.preventDefault(); hist[cursor].action = null; saveHist(); show(); }
+});
+$("#different").onclick = different; $("#skip").onclick = skip; $("#prev").onclick = back; $("#next-btn").onclick = forward; $("#finish").onclick = finish;
+$("#leave").addEventListener("click", (e) => { if (pending() && !confirm(`${pending()} choix ne sont pas encore appliqués. Quitter sans les appliquer ? (ils restent en attente dans cet onglet)`)) e.preventDefault(); });
+show();
+</script>
+</body>
+</html>

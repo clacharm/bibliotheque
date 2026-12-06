@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bienvenue</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  main { max-width: 640px; margin: 12vh auto; padding: 0 16px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 8px; }
+  input { flex: 1 1 320px; font-family: ui-monospace, Menlo, monospace; }
+</style>
+</head>
+<body data-page="demarrage">
+<main>
+  <h1>Première ouverture sur cet ordinateur</h1>
+  <p class="lede">Pour afficher ta bibliothèque, l'application a besoin de deux choses :</p>
+  <ol class="small">
+    <li><strong>Tes livres</strong> : le dossier « Bibliotheque_Cedric », sur le SSD ou dans ton Dropbox. Son emplacement est proposé ci-dessous, à corriger si besoin.</li>
+    <li><strong>La liste de tes livres</strong> (titres, auteurs, rayons, tes corrections), sauvegardée dans « Bibliotheque_Cedric_data/manifest » sur ton Dropbox. Elle est prise sur Dropbox (rclone), ou dans une copie locale de ce dossier si tu en as une.</li>
+  </ol>
+  <form id="form" autocomplete="off">
+    <input id="path" placeholder="/Volumes/Extreme SSD/Bibliotheque_Cedric" aria-label="Dossier des livres">
+    <input id="backup" placeholder="dropbox:Bibliotheque_Cedric_data/manifest" aria-label="Sauvegardes de la liste (remote rclone ou dossier local)">
+    <button class="btn primary">Entrer dans la bibliothèque</button>
+    <label class="small" style="flex-basis:100%"><input type="checkbox" id="ro" style="flex:none;width:auto"> Lecture seule (je veux seulement lire : rien ne pourra être modifié)</label>
+  </form>
+  <p class="small muted" id="status"></p>
+  <p class="small muted">Il faut que le SSD soit branché (ou le dossier Dropbox synchronisé). Deuxième champ : laisser « dropbox:… » pour passer par rclone et le réseau, ou indiquer le dossier local des sauvegardes (ex. /mnt/data/cloud/dropbox/Bibliotheque_Cedric_data/manifest).</p>
+</main>
+<script>
+const pick = (s) => document.querySelector(s);
+fetch("/api/first-run").then((r) => r.json()).then((s) => { pick("#path").value = s.default_path || ""; pick("#backup").value = s.backup || ""; if (!s.needed) location.href = "/"; });
+pick("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const st = pick("#status");
+  st.className = "small muted";
+  st.textContent = "Téléchargement de la liste de tes livres puis préparation de la recherche, une minute environ...";
+  if (pick("#ro").checked) await fetch("/api/settings/read-only", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read_only: true }) });
+  const r = await fetch("/api/first-run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: pick("#path").value, backup: pick("#backup").value }) });
+  if (r.ok) { location.href = "/"; return; }
+  st.className = "small err";
+  st.textContent = (await r.json().catch(() => ({}))).detail || "Échec (code " + r.status + ")";
+});
+</script>
+</body>
+</html>

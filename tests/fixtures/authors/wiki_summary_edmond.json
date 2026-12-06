@@ -1,0 +1,49 @@
+{
+ "type": "standard",
+ "title": "Edmond Hamilton",
+ "displaytitle": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Edmond Hamilton</span></span>",
+ "namespace": {
+  "id": 0,
+  "text": ""
+ },
+ "wikibase_item": "Q1285626",
+ "titles": {
+  "canonical": "Edmond_Hamilton",
+  "normalized": "Edmond Hamilton",
+  "display": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Edmond Hamilton</span></span>"
+ },
+ "pageid": 706976,
+ "thumbnail": {
+  "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Edmond_Hamilton_WS_3104.jpg/330px-Edmond_Hamilton_WS_3104.jpg?utm_source=fr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "width": 330,
+  "height": 437
+ },
+ "originalimage": {
+  "source": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Edmond_Hamilton_WS_3104.jpg?utm_source=fr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+  "width": 640,
+  "height": 848
+ },
+ "lang": "fr",
+ "dir": "ltr",
+ "revision": "236497143",
+ "tid": "086b0a3d-57f6-11f1-b60d-f77d7ff84865",
+ "timestamp": "2026-05-25T04:56:04Z",
+ "description": "écrivain de science-fiction américain",
+ "description_source": "central",
+ "content_urls": {
+  "desktop": {
+   "page": "https://fr.wikipedia.org/wiki/Edmond_Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Edmond_Hamilton?action=history",
+   "edit": "https://fr.wikipedia.org/wiki/Edmond_Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Edmond_Hamilton"
+  },
+  "mobile": {
+   "page": "https://fr.wikipedia.org/wiki/Edmond_Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Special:History/Edmond_Hamilton",
+   "edit": "https://fr.wikipedia.org/wiki/Edmond_Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Edmond_Hamilton"
+  }
+ },
+ "extract": "Edmond Moore Hamilton, né le 21 octobre 1904 et mort le 1er février 1977 est un écrivain de science-fiction américain. Il a épousé la romancière et scénariste Leigh Brackett en 1946.",
+ "extract_html": "<p><b>Edmond Moore Hamilton</b>, né le <time class=\"nowrap date-lien bday\" datetime=\"1904-10-21\">21 octobre 1904</time> et mort le <time class=\"nowrap date-lien dday\" datetime=\"1977-02-01\"><span>1<sup>er</sup></span> février 1977</time> est un écrivain de science-fiction américain. Il a épousé la romancière et scénariste Leigh Brackett en 1946.</p>"
+}

@@ -1,0 +1,49 @@
+{
+ "type": "standard",
+ "title": "Laurell K. Hamilton",
+ "displaytitle": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Laurell K. Hamilton</span></span>",
+ "namespace": {
+  "id": 0,
+  "text": ""
+ },
+ "wikibase_item": "Q298229",
+ "titles": {
+  "canonical": "Laurell_K._Hamilton",
+  "normalized": "Laurell K. Hamilton",
+  "display": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Laurell K. Hamilton</span></span>"
+ },
+ "pageid": 144798,
+ "thumbnail": {
+  "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Laurell_Kaye_Hamilton_20100328_Salon_du_livre_de_Paris_1.jpg/330px-Laurell_Kaye_Hamilton_20100328_Salon_du_livre_de_Paris_1.jpg?utm_source=fr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "width": 330,
+  "height": 220
+ },
+ "originalimage": {
+  "source": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Laurell_Kaye_Hamilton_20100328_Salon_du_livre_de_Paris_1.jpg/3840px-Laurell_Kaye_Hamilton_20100328_Salon_du_livre_de_Paris_1.jpg?utm_source=fr.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+  "width": 5184,
+  "height": 3456
+ },
+ "lang": "fr",
+ "dir": "ltr",
+ "revision": "236750946",
+ "tid": "cd986e43-5f7f-11f1-bb06-18fa1a80d5e2",
+ "timestamp": "2026-06-03T19:09:54Z",
+ "description": "écrivain américaine",
+ "description_source": "central",
+ "content_urls": {
+  "desktop": {
+   "page": "https://fr.wikipedia.org/wiki/Laurell_K._Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Laurell_K._Hamilton?action=history",
+   "edit": "https://fr.wikipedia.org/wiki/Laurell_K._Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Laurell_K._Hamilton"
+  },
+  "mobile": {
+   "page": "https://fr.wikipedia.org/wiki/Laurell_K._Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Special:History/Laurell_K._Hamilton",
+   "edit": "https://fr.wikipedia.org/wiki/Laurell_K._Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Laurell_K._Hamilton"
+  }
+ },
+ "extract": "Laurell Kaye Hamilton, née le 19 février 1963 à Heber Springs en Arkansas, est une écrivaine américaine de romans d'horreur et de fantasy. Née dans la petite ville de Heber Springs dans l'Arkansas, elle a grandi à Sims dans l'Indiana et réside actuellement dans le comté de St. Louis dans le Missouri.",
+ "extract_html": "<p><b>Laurell Kaye Hamilton</b>, née le <time class=\"nowrap date-lien bday\" datetime=\"1963-02-19\">19 février 1963</time> à Heber Springs en Arkansas, est une écrivaine américaine de romans d'horreur et de fantasy. Née dans la petite ville de Heber Springs dans l'Arkansas, elle a grandi à Sims dans l'Indiana et réside actuellement dans le comté de St. Louis dans le Missouri.</p>"
+}

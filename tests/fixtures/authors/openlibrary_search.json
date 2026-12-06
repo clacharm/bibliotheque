@@ -1,0 +1,263 @@
+{
+ "numFound": 102,
+ "start": 0,
+ "numFoundExact": true,
+ "num_found": 102,
+ "documentation_url": "https://openlibrary.org/dev/docs/api/search",
+ "q": "",
+ "offset": null,
+ "docs": [
+  {
+   "author_key": [
+    "OL34221A",
+    "OL1654245A",
+    "OL24072A",
+    "OL10348507A",
+    "OL1197683A",
+    "OL2269483A",
+    "OL2292197A",
+    "OL2896146A",
+    "OL10348508A",
+    "OL2804039A",
+    "OL2623461A",
+    "OL6856459A",
+    "OL1551064A",
+    "OL10348532A",
+    "OL266298A",
+    "OL2273731A",
+    "OL455964A",
+    "OL1304687A",
+    "OL7844431A",
+    "OL28641A",
+    "OL7516750A",
+    "OL7577232A",
+    "OL2211900A",
+    "OL2628836A",
+    "OL458948A",
+    "OL29390A",
+    "OL10337434A",
+    "OL338953A",
+    "OL622843A",
+    "OL7508887A",
+    "OL2261516A",
+    "OL10348533A",
+    "OL10348534A",
+    "OL767331A",
+    "OL10006754A",
+    "OL3023967A",
+    "OL1055270A",
+    "OL2701577A",
+    "OL10348535A",
+    "OL1349906A",
+    "OL775673A",
+    "OL6856220A",
+    "OL1123495A",
+    "OL231796A",
+    "OL2262412A",
+    "OL834022A",
+    "OL1914207A",
+    "OL24562A",
+    "OL4767073A",
+    "OL24708A",
+    "OL10348536A",
+    "OL5274364A",
+    "OL2663713A"
+   ],
+   "author_name": [
+    "Isaac Asimov",
+    "Conklin, Groff",
+    "Poul Anderson",
+    "Alan Bloch",
+    "Anthony Boucher",
+    "Fredric Brown",
+    "Charles Muñoz",
+    "Cleve Cartmill",
+    "Peter Grainger",
+    "James Causey",
+    "Arthur C. Clarke",
+    "Mildred Clingerman",
+    "Roger D. Aycock",
+    "Arthur Feldman",
+    "Jack Finney",
+    "Stuart Friedman",
+    "Lawrence L. LeShan",
+    "Donald A. Wollheim",
+    "Marion Gross",
+    "Robert A. Heinlein",
+    "Albert Hernhuter",
+    "H. B. Hickey",
+    "Wayland Hilton Young",
+    "Damon Knight",
+    "Cyril M. Kornbluth",
+    "Fritz Leiber",
+    "Jack Lewis",
+    "John D. MacDonald",
+    "Avro Manhattan",
+    "Winston K. Marks",
+    "John P. McKnight",
+    "Lion Miller",
+    "Alan Nelson",
+    "Alan Edward Nourse",
+    "Peter Phillips",
+    "Arthur Porges",
+    "Mack Reynolds",
+    "Frank M. Robinson",
+    "Edward G. Robles Jr.",
+    "Eric Frank Russell",
+    "James H. Schmitz",
+    "Howard Schoenfeld",
+    "Margaret St. Clair",
+    "Robert Sheckley",
+    "Walt Sheldon",
+    "Evelyn E. Smith",
+    "Will Stanton",
+    "Theodore Sturgeon",
+    "William Tenn",
+    "A. E. van Vogt",
+    "Ralph Williams",
+    "S. Fowler Wright",
+    "Karen Anderson"
+   ],
+   "first_publish_year": 1963,
+   "key": "/works/OL46119W",
+   "language": [
+    "eng"
+   ],
+   "title": "Fifty short science fiction tales"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 1993,
+   "key": "/works/OL474027W",
+   "language": [
+    "ger",
+    "eng"
+   ],
+   "title": "Mindstar Rising"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 1994,
+   "key": "/works/OL474029W",
+   "language": [
+    "ger",
+    "eng"
+   ],
+   "title": "A Quantum Murder"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 1995,
+   "key": "/works/OL474028W",
+   "language": [
+    "eng",
+    "ger"
+   ],
+   "title": "The Nano Flower"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 1996,
+   "key": "/works/OL474017W",
+   "language": [
+    "eng",
+    "fre",
+    "ger"
+   ],
+   "title": "The Reality Dysfunction"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 2002,
+   "key": "/works/OL31243010W",
+   "language": [
+    "eng"
+   ],
+   "title": "The Nano Flower"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 2004,
+   "key": "/works/OL474061W",
+   "language": [
+    "ger",
+    "eng"
+   ],
+   "title": "Pandora's Star"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 2005,
+   "key": "/works/OL474023W",
+   "language": [
+    "ger",
+    "fre",
+    "spa",
+    "eng"
+   ],
+   "title": "Judas Unchained"
+  },
+  {
+   "author_key": [
+    "OL28006A",
+    "OL426697A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton",
+    "John Lee"
+   ],
+   "first_publish_year": 2009,
+   "key": "/works/OL26132012W",
+   "title": "Pandora's Star"
+  },
+  {
+   "author_key": [
+    "OL28006A"
+   ],
+   "author_name": [
+    "Peter F. Hamilton"
+   ],
+   "first_publish_year": 2014,
+   "key": "/works/OL28038547W",
+   "language": [
+    "eng"
+   ],
+   "title": "Commonwealth Saga 2-Book Bundle"
+  }
+ ]
+}

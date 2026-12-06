@@ -1,0 +1,39 @@
+{
+ "type": "disambiguation",
+ "title": "Hamilton",
+ "displaytitle": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Hamilton</span></span>",
+ "namespace": {
+  "id": 0,
+  "text": ""
+ },
+ "wikibase_item": "Q1033394",
+ "titles": {
+  "canonical": "Hamilton",
+  "normalized": "Hamilton",
+  "display": "<span lang=\"fr\" dir=\"ltr\"><span class=\"mw-page-title-main\">Hamilton</span></span>"
+ },
+ "pageid": 149093,
+ "lang": "fr",
+ "dir": "ltr",
+ "revision": "240220397",
+ "tid": "131fe9fd-c403-11f1-a53c-464a7be3facb",
+ "timestamp": "2026-10-09T17:01:31Z",
+ "description": "page d'homonymie de Wikimédia",
+ "description_source": "central",
+ "content_urls": {
+  "desktop": {
+   "page": "https://fr.wikipedia.org/wiki/Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Hamilton?action=history",
+   "edit": "https://fr.wikipedia.org/wiki/Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Hamilton"
+  },
+  "mobile": {
+   "page": "https://fr.wikipedia.org/wiki/Hamilton",
+   "revisions": "https://fr.wikipedia.org/wiki/Special:History/Hamilton",
+   "edit": "https://fr.wikipedia.org/wiki/Hamilton?action=edit",
+   "talk": "https://fr.wikipedia.org/wiki/Discussion:Hamilton"
+  }
+ },
+ "extract": "Hamilton désigne notamment :",
+ "extract_html": "<p><b>Hamilton</b> désigne notamment :</p>"
+}

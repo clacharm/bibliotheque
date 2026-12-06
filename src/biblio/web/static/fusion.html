@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fusionner des doublons</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  mark.df-del { background: #fecaca; color: #111; border-radius: 3px; padding: 0 2px; }
+  mark.df-ins { background: #fde68a; color: #111; border-radius: 3px; padding: 0 2px; }
+  .heads { display: flex; gap: 14px; flex-wrap: wrap; margin: 16px 0; }
+  .heads .b { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); padding: 8px 12px; max-width: 360px; }
+  .heads .cover { width: 56px; }
+  .field { border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin: 10px 0; padding: 10px 14px; }
+  .field h3 { margin: 0 0 6px; font: 600 15px var(--sans); }
+  .opt { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 4px 0; align-items: start; font-size: 14px; }
+  .opt .from { display: block; color: var(--muted); font-size: 12px; }
+  main { padding-bottom: 90px; }
+  .opt .val { white-space: pre-wrap; word-break: break-word; max-height: 6.5em; overflow: auto; }
+  .other { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; margin-top: 4px; }
+  .other input[type=text] { width: 100%; box-sizing: border-box; }
+  .files .f { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; align-items: center; }
+    dialog#peek { width: 97vw; max-width: none; height: 95vh; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
+  dialog#peek::backdrop { background: rgba(10, 14, 28, .6); }
+  dialog#peek[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  #peek .bar2 { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  #peek .bar2 .info { flex: 1 1 260px; min-width: 0; font-size: 14px; }
+  #peek .bar2 .info .path { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #peek .panes { display: grid; grid-template-columns: 1fr; min-height: 0; }
+  #peek.compare .panes { grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); }
+  #peek .pane { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; background: var(--paper); }
+  #peek .pane select { margin: 6px; width: calc(100% - 12px); }
+  #peek .pane.second { display: none; }
+  #peek.compare .pane.second { display: grid; }
+  #peek.compare .pane:not(.second) select { display: block; }
+  #peek:not(.compare) .pane select { display: none; }
+  #peek iframe { width: 100%; height: 100%; border: 0; }
+  .warn { color: #8a5a00; }
+  .ok { color: #2f6b3b; }
+</style>
+</head>
+<body data-page="livres">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Fusionner des doublons</h1>
+    <p class="lede">Ces livres sont le même. Pour chaque information, cochez la valeur à garder ou écrivez la vôtre. Les fichiers non gardés sont les copies : ils sont mis de côté (ils quittent la bibliothèque et iront dans le dossier « Doublons » au rangement final), rien n'est effacé.</p>
+    <div class="heads" id="heads"></div>
+    <p><button class="btn" id="ai-advice" title="L'IA donne son avis sur ces fiches (même livre ou non) et propose titre, auteur et fichiers à garder. Le coût est annoncé avant l'envoi.">Avis de l'IA…</button></p>
+    <p class="small"><label><input type="checkbox" id="ai-read" checked> Avec une lecture rapide des fichiers (nombre de pages, chapitres, début et fin du texte) pour comprendre pourquoi ils diffèrent</label></p>
+    <div id="ai-box" role="status"></div>
+    <details class="panel" id="cmp" style="margin:12px 0">
+      <summary><b>Comparer le contenu de deux EPUB (sans IA)</b></summary>
+      <p class="small muted">Lit l'intérieur des deux fichiers : sections, table des matières, types de fichiers, puis compare le texte paragraphe par paragraphe. Guillemets, tirets, espaces et majuscules sont ignorés.</p>
+      <div class="bar" style="margin-top:0"><label>A <select id="cmp-a"></select></label><label>B <select id="cmp-b"></select></label><button class="btn" id="cmp-go">Comparer</button></div>
+      <div id="cmp-out" role="status"></div>
+    </details>
+    <div id="fields"></div>
+    <h2 style="font:600 18px var(--serif);margin-top:24px">Fichiers à garder</h2>
+    <div class="files" id="files"></div>
+    <p class="small" id="filewarn"></p>
+    <p><button class="btn primary" id="go">Fusionner</button> <a class="btn" href="/livres" style="text-decoration:none">Annuler</a></p>
+    <div id="result" role="status"></div>
+    <dialog id="peek" aria-label="Aperçu du fichier">
+      <div class="bar2"><button class="btn" id="peek-prev" aria-label="Fichier précédent">‹</button><button class="btn" id="peek-next" aria-label="Fichier suivant">›</button>
+        <div class="info" id="peek-info"></div><span id="sync-box" style="display:none;align-items:center;gap:6px"><label class="small" style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="sync" checked style="width:auto"> Défiler ensemble</label>
+          <button class="btn" id="step-back" aria-label="Page précédente des deux">◀</button><button class="btn" id="step-next" aria-label="Page suivante des deux">▶</button>
+          <label class="small" style="display:flex;gap:4px;align-items:center">PDF p. <input type="number" id="pdf-page" min="1" value="1" style="width:64px"></label></span>
+        <button class="btn" id="peek-compare" title="Afficher deux fichiers l'un à côté de l'autre">Côte à côte</button><button class="btn" id="peek-close">Fermer</button></div>
+      <div class="panes">
+        <div class="pane"><select id="sel-a" aria-label="Fichier de gauche"></select><iframe id="peek-frame" title="Aperçu"></iframe></div>
+        <div class="pane second"><select id="sel-b" aria-label="Fichier de droite"></select><iframe id="peek-frame-b" title="Aperçu de droite"></iframe></div>
+      </div>
+    </dialog>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+const FIELD_LABELS = { title: "Titre", author: "Auteur(s) — séparés par ;", series: "Série", series_index: "N° dans la série", category: "Catégorie", year: "Année",
+  publisher: "Éditeur", language: "Langue", isbn: "ISBN", summary: "Résumé", subjects: "Sujets (séparés par des virgules)", doi: "DOI", arxiv_id: "Identifiant arXiv" };
+const READABLE = [".pdf", ".epub", ".mobi", ".azw3", ".cbz", ".cbr", ".djvu", ".chm", ".manuel.zip"];
+let works = [], fields = [];
+const val = (w, k) => {
+  let v = w[k];
+  if (k === "subjects" && v) { try { v = JSON.parse(v).join(", "); } catch { /* keep raw */ } }
+  return v === null || v === undefined ? "" : String(v);
+};
+const short = (w) => `${w.title}${w.author ? " — " + w.author : ""}`;
+
+function fieldHtml(k) {
+  const groups = new Map();  // distinct value -> books that have it
+  works.forEach((w) => { const v = val(w, k).trim(); if (v) groups.set(v, [...(groups.get(v) || []), w]); });
+  const opts = [...groups.entries()].map(([v, ws], i) => `<label class="opt"><input type="radio" name="f-${k}" value="${esc(v)}" ${i === 0 ? "checked" : ""}>
+    <span><span class="val">${esc(v)}</span><span class="from">${ws.length === works.length ? "tous les livres" : ws.map((w) => esc(w.title)).join(" · ")}</span></span></label>`).join("");
+  const multiline = k === "summary";
+  return `<div class="field" data-k="${k}"><h3>${FIELD_LABELS[k]}</h3>${opts || `<div class="muted small">Aucune valeur renseignée.</div>`}
+    <label class="opt"><input type="radio" name="f-${k}" value="" ${groups.size ? "" : "checked"}><span class="muted">Laisser vide</span></label>
+    <div class="other"><input type="radio" name="f-${k}" value="__other__" aria-label="Autre valeur">
+      ${multiline ? `<textarea rows="3" data-other="${k}" placeholder="Autre valeur…" style="width:100%"></textarea>` : `<input type="text" data-other="${k}" placeholder="Autre valeur…">`}</div></div>`;
+}
+function filesHtml() {
+  const all = works.flatMap((w) => w.files.map((f) => ({ ...f, work: w })));
+  const best = {};  // default: the largest file of each format, so that one copy per format is kept
+  all.filter((f) => !f.part).forEach((f) => { if (!best[f.ext] || f.size > best[f.ext].size) best[f.ext] = f; });
+  all.filter((f) => f.part).forEach((f) => { best[f.id] = f; });
+  return all.map((f) => `<label class="f"><input type="checkbox" data-file="${f.id}" data-ext="${esc(f.part ? "" : f.ext)}" ${best[f.part ? f.id : f.ext] === f ? "checked" : ""}>
+    <span><b>${esc(f.ext.slice(1))}${f.part ? " · " + esc(f.part) : ""}</b> <span class="muted small">${esc(f.work.title)}</span><br><span class="small muted" style="word-break:break-all">${esc(f.path.split("/").slice(-3).join("/"))}</span></span>
+    <span><span class="num muted">${size(f.size)}</span> <button type="button" class="btn reveal" data-reveal="${f.id}" title="Ouvrir l'emplacement de ce fichier sur le disque">Emplacement</button> ${READABLE.includes(f.ext) ? `<button type="button" class="btn" data-peek="${f.id}">Feuilleter</button>` : `<button type="button" class="btn" data-open="${f.id}" title="Ce format s'ouvre avec une application du Mac">Ouvrir (Mac)</button>`}</span></label>`).join("");
+}
+// A file opens in the reader, inside a dialog; the arrows move to the other candidates to compare their quality.
+let peekIndex = 0;
+const allFiles = () => works.flatMap((w) => w.files.filter((f) => READABLE.includes(f.ext)).map((f) => ({ ...f, work: w })));
+function peek(index) {
+  const list = allFiles();
+  peekIndex = (index + list.length) % list.length;
+  const f = list[peekIndex];
+  $("#peek-info").innerHTML = `<b>${esc(f.work.title)}</b> · ${esc(f.ext.slice(1))}${f.part ? " · " + esc(f.part) : ""} · <span class="num">${size(f.size)}</span> <span class="muted">(${peekIndex + 1}/${list.length})</span><span class="path">${esc(f.path)}</span>`;
+  $("#peek-frame").src = `/lire?f=${f.id}&embed=1`;
+  if (!$("#peek").open) $("#peek").showModal();
+}
+$("#files").addEventListener("click", (e) => {
+  const o = e.target.closest("[data-open]");
+  if (o) { e.preventDefault(); openFile(o.dataset.open); return; }
+  const b = e.target.closest("[data-peek]"); if (!b) return;
+  e.preventDefault(); peek(allFiles().findIndex((f) => f.id === +b.dataset.peek));
+});
+// side by side: two readers in the same dialog, each with its own file list
+const fileLabel = (f) => `${f.work.title} · ${f.ext.slice(1)}${f.part ? " · " + f.part : ""} · ${size(f.size)}`;
+function fillSelects() {
+  const list = allFiles();
+  ["a", "b"].forEach((k) => { $("#sel-" + k).innerHTML = list.map((f, i) => `<option value="${i}">${esc(fileLabel(f))}</option>`).join(""); });
+  $("#sel-a").value = peekIndex; $("#sel-b").value = (peekIndex + 1) % list.length;
+}
+function setPane(k, i) {
+  const f = allFiles()[i];
+  $(k === "a" ? "#peek-frame" : "#peek-frame-b").src = `/lire?f=${f.id}&embed=1`;
+  if (k === "a") { peekIndex = i; $("#peek-info").innerHTML = `<b>${esc(f.work.title)}</b> · <span class="num">${size(f.size)}</span><span class="path">${esc(f.path)}</span>`; }
+}
+$("#peek-compare").addEventListener("click", () => {
+  const on = !$("#peek").classList.contains("compare");
+  $("#peek").classList.toggle("compare", on);
+  $("#sync-box").style.display = on ? "flex" : "none";
+  $("#peek-compare").textContent = on ? "Un seul fichier" : "Côte à côte";
+  if (on) { fillSelects(); setPane("b", +$("#sel-b").value); } else { $("#peek-frame-b").src = "about:blank"; }
+});
+// scroll both: EPUB and comics turn together (a page turned in one reader is copied to the other),
+// PDFs follow the page number box (the browser's PDF viewer cannot be driven page by page from here)
+const frames = () => [$("#peek-frame").contentWindow, $("#peek-frame-b").contentWindow];
+const syncing = () => $("#peek").classList.contains("compare") && $("#sync").checked;
+function stepBoth(dir) {
+  frames().forEach((w) => { try { w.pageStep?.(dir); } catch { /* reader not ready */ } });
+  const box = $("#pdf-page"); box.value = Math.max(1, +box.value + dir); pdfPages();
+}
+function pdfPages() { frames().forEach((w) => { try { w.gotoPage?.(+$("#pdf-page").value || 1); } catch { /* not a PDF */ } }); }
+window.addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.type !== "bib-step" || !syncing()) return;
+  const [a, b] = frames(), other = e.source === a ? b : e.source === b ? a : null;
+  try { other?.pageStep?.(e.data.dir); } catch { /* ignore */ }
+});
+$("#step-next").addEventListener("click", () => stepBoth(1));
+$("#step-back").addEventListener("click", () => stepBoth(-1));
+$("#pdf-page").addEventListener("change", pdfPages);
+$("#peek").addEventListener("keydown", (e) => { if (!syncing() || e.target.matches("input, select")) return; if (e.key === "ArrowRight") stepBoth(1); if (e.key === "ArrowLeft") stepBoth(-1); });
+$("#sel-a").addEventListener("change", (e) => setPane("a", +e.target.value));
+$("#sel-b").addEventListener("change", (e) => setPane("b", +e.target.value));
+$("#peek-prev").addEventListener("click", () => { peek(peekIndex - 1); if ($("#peek").classList.contains("compare")) $("#sel-a").value = peekIndex; });
+$("#peek-next").addEventListener("click", () => { peek(peekIndex + 1); if ($("#peek").classList.contains("compare")) $("#sel-a").value = peekIndex; });
+$("#peek-close").addEventListener("click", () => $("#peek").close());
+$("#peek").addEventListener("close", () => { $("#peek-frame").src = "about:blank"; $("#peek-frame-b").src = "about:blank"; $("#peek").classList.remove("compare"); $("#peek-compare").textContent = "Côte à côte"; });
+function checkFiles() {
+  const byExt = {};
+  $$("#files input:checked").forEach((c) => { if (c.dataset.ext) byExt[c.dataset.ext] = (byExt[c.dataset.ext] || 0) + 1; });
+  const twice = Object.entries(byExt).filter(([, n]) => n > 1).map(([e]) => e.slice(1));
+  $("#filewarn").innerHTML = twice.length ? `<span class="warn">Vous gardez plusieurs fichiers ${esc(twice.join(", "))} : ils resteront des fiches séparées. Gardez-en un seul par format pour n'avoir qu'une fiche.</span>` : "";
+}
+function chosen(k) {
+  const r = $(`input[name="f-${k}"]:checked`);
+  if (!r) return null;
+  return r.value === "__other__" ? $(`[data-other="${k}"]`).value.trim() : r.value;
+}
+async function go() {
+  const values = {};
+  fields.forEach((k) => { values[k] = chosen(k); });
+  if (!values.title) { $("#result").innerHTML = `<p class="warn">Le titre ne peut pas rester vide.</p>`; return; }
+  const keep = $$("#files input:checked").map((c) => +c.dataset.file);
+  if (!keep.length) { $("#result").innerHTML = `<p class="warn">Gardez au moins un fichier.</p>`; return; }
+  $("#go").disabled = true;
+  try {
+    const r = await post("/api/merge/apply", { work_ids: works.map((w) => w.id), values, keep_files: keep });
+    selection.clear(); paintSelection();
+    $("#result").innerHTML = `<p class="ok"><b>Fusionné :</b> ${r.merged_works} fiches en une, ${r.hidden_files} copie(s) mise(s) de côté. <a href="/livres?q=${encodeURIComponent(values.title)}">Voir le livre</a></p>`;
+  } catch (e) { $("#result").innerHTML = `<p class="warn">${esc(e.message)}</p>`; $("#go").disabled = false; }
+}
+
+// ---- AI opinion: cost shown first; it only fills the form below, which you check and confirm ----
+const ADVICE = { same: "Ce sont bien le même livre.", editions: "Même œuvre, mais des éditions, langues ou adaptations différentes.", different: "Ce ne sont pas les mêmes livres." };
+function applyAdvice(a) {
+  [["title", a.title], ["author", a.author]].forEach(([k, v]) => {
+    if (!v) return;
+    const other = $(`[data-other="${k}"]`); other.value = v; $(`input[name="f-${k}"][value="__other__"]`).checked = true;
+  });
+  if (a.keep_files.length) { $$("#files input[data-file]").forEach((c) => (c.checked = a.keep_files.includes(+c.dataset.file))); checkFiles(); }
+}
+$("#ai-advice").onclick = () => {
+  const ids = works.map((w) => w.id), read = $("#ai-read").checked;
+  aiConfirm({
+    title: "Avis de l'IA sur ces doublons",
+    intro: (read ? "L'IA reçoit les titres, auteurs, formats, tailles et noms de fichiers, plus pour chaque EPUB et PDF le nombre de pages, la table des matières et quelques lignes du début et de la fin (jamais le livre entier). " : "L'IA reçoit les titres, auteurs, formats, tailles et noms de fichiers (elle ne lit pas les livres). ") + "Elle ne change rien : elle remplit le formulaire, que vous vérifiez.",
+    estimate: async () => { const r = await post("/api/ai/duplicates/estimate", { work_ids: ids, read }); return { usd: r.cost.usd, detail: `${r.works} fiches${read ? ", lecture rapide des fichiers" : ""}`, key_set: r.key_set }; },
+    run: (max_usd) => post("/api/ai/duplicates", { work_ids: ids, max_usd, read }),
+    done: (r) => `Avis reçu. Coût réel : <b>${aiUsd(r.cost.usd)}</b>.`,
+    after: (r) => {
+      const a = r.advice;
+      const num = (n) => (n == null ? "—" : nf.format(n));
+      const table = (r.profiles || []).length ? `<table class="small" style="margin:8px 0"><thead><tr><th align="left">Fichier</th><th>Pages</th><th>Mots</th><th>Sections</th><th>Chapitres</th><th>Images</th><th>Taille</th></tr></thead><tbody>` +
+        r.profiles.map((p) => `<tr><td>${esc(p.name)}</td>${p.error ? `<td colspan="5" class="warn">${esc(p.error)}</td>` : `<td align="right">${p.pages_exact ? "" : "≈ "}${num(p.pages)}</td><td align="right">${num(p.words)}</td><td align="right">${num(p.sections)}</td><td align="right">${num(p.chapter_count)}</td><td align="right">${num(p.images)}</td>`}<td align="right">${size(p.size)}</td></tr>`).join("") + `</tbody></table>` : "";
+      $("#ai-box").innerHTML = `<div class="panel"><b>${ADVICE[a.verdict]}</b> ${esc(a.reason)}${a.verdict === "different" ? ` <span class="warn">Ne fusionnez pas sans vérifier.</span>` : ""}
+        ${a.differences ? `<p><b>Pourquoi ils diffèrent :</b> ${esc(a.differences)}</p>` : ""}${table}
+        <div class="small muted">Le formulaire a été rempli avec les propositions de l'IA (titre, auteur, fichiers). Modifiez ce qui ne convient pas.</div></div>`;
+      applyAdvice(a);
+    },
+  });
+};
+
+// ---- local comparison of two EPUB (structure and raw text), no AI ----
+const CMP_KIND = { changed: "Modifié", only_a: "Seulement dans A", only_b: "Seulement dans B" };
+function fillComparison() {
+  const epubs = works.flatMap((w) => w.files.filter((f) => f.ext === ".epub").map((f) => ({ id: f.id, name: f.path.split("/").pop() })));
+  $("#cmp").hidden = epubs.length < 2;
+  const opts = epubs.map((f) => `<option value="${f.id}">${esc(f.name)}</option>`).join("");
+  $("#cmp-a").innerHTML = opts; $("#cmp-b").innerHTML = opts; if (epubs.length > 1) $("#cmp-b").selectedIndex = 1;
+}
+// A passage with only the changed words flagged (red on A, yellow on B); long unchanged runs are cut to a few words.
+function diffLine(label, text, parts, kind) {
+  if (!text) return "";
+  const body = parts ? parts.map(([t, on]) => on ? `<mark class="df-${kind}">${esc(t)}</mark>` : esc(t)).join(" ") : esc(text);
+  return `<div class="small"><span class="muted">${label} :</span> ${body}</div>`;
+}
+function structureHtml(s, label) {
+  const f = s.files, meta = Object.entries(s.meta).map(([k, v]) => `${esc(k)} : ${esc(v)}`).join(" · ");
+  return `<div><h3 style="margin:8px 0">${label} · ${esc(s.name)}</h3>
+    <div class="small muted">${nf.format(s.words)} mots (≈ ${nf.format(Math.round(s.words / 300))} pages) · ${size(s.size)} · ${s.sections.length} sections · ${f.images} images, ${f.styles} styles, ${f.polices} polices${f.autres ? `, ${f.autres} autres` : ""}</div>
+    <div class="small muted">${meta || "pas de métadonnées"}</div>
+    <div data-clean="${s.file_id}" class="small muted">Score de propreté en cours…</div>
+    <details><summary class="small">Sections (${s.sections.length})</summary><ol class="small" style="max-height:260px;overflow:auto;margin:4px 0">${s.sections.map((r) => `<li>${esc(r.title || r.name)} <span class="muted num">${nf.format(r.words)} mots</span></li>`).join("")}</ol></details>
+    <details><summary class="small">Table des matières (${s.toc.length})</summary><ol class="small" style="max-height:260px;overflow:auto;margin:4px 0">${s.toc.map((t) => `<li>${esc(t)}</li>`).join("")}</ol></details></div>`;
+}
+$("#cmp-go").onclick = async () => {
+  const out = $("#cmp-out"); out.innerHTML = `<p class="muted">Lecture des deux fichiers…</p>`;
+  try {
+    const r = await api(`/api/compare?a=${$("#cmp-a").value}&b=${$("#cmp-b").value}`);
+    const pct = (r.similarity * 100).toFixed(1).replace(".", ",");
+    const verdict = r.similarity === 1 ? "Le texte est identique : seule la fabrication du fichier diffère." : r.similarity >= 0.95 ? "Texte quasi identique." : "Les textes diffèrent nettement.";
+    const c = r.counts;
+    out.innerHTML = `<p><b>${verdict}</b> Ressemblance du texte : <b>${pct} %</b> (${nf.format(r.same_words)} mots en commun, ${nf.format(r.only_a_words)} seulement dans A, ${nf.format(r.only_b_words)} seulement dans B).
+      ${r.differences.length ? `${c.changed} passage(s) modifié(s), ${c.only_a} seulement dans A, ${c.only_b} seulement dans B.` : ""}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">${structureHtml(r.a, "A")}${structureHtml(r.b, "B")}</div>
+      ${r.differences.length ? `<h3 style="margin:12px 0 4px">Différences${r.truncated ? " (les premières)" : ""}</h3>` + r.differences.map((d) => `<div class="panel" style="margin:6px 0;padding:8px 12px">
+        <div class="small"><b>${CMP_KIND[d.kind]}</b> <span class="muted">${esc(d.a_where || d.b_where)} · ${nf.format(d.a_words || d.b_words)} mots</span></div>
+        ${diffLine("A", d.a, d.a_parts, "del")}${diffLine("B", d.b, d.b_parts, "ins")}${d.a_parts && !d.a_parts.some((x) => x[1]) && !d.b_parts.some((x) => x[1]) ? `<div class="small muted">Mêmes mots : seul le découpage en paragraphes diffère.</div>` : ""}</div>`).join("") : ""}`;
+    $$("[data-clean]").forEach(async (el) => {
+      try { el.innerHTML = cleanHtml(await api("/api/compare/clean?file=" + el.dataset.clean), el.dataset.clean); } catch (e) { el.textContent = e.message; }
+    });
+  } catch (e) { out.innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+};
+
+(async () => {
+  const ids = selection.ids();
+  if (ids.length < 2) { $("#result").innerHTML = `<p>Sélectionnez d'abord au moins deux livres (case en haut à gauche de chaque couverture).</p>`; $("#go").hidden = true; return; }
+  try {
+    const d = await api("/api/merge/candidates?ids=" + ids.join(","));
+    works = d.works; fields = d.fields; fillComparison();
+    $("#heads").innerHTML = works.map((w) => `<div class="b">${coverBox(w)}<div><b>${esc(w.title)}</b><div class="small muted">${esc(w.author || "Auteur inconnu")}</div><div class="small muted">${w.files.map((f) => esc(f.ext.slice(1))).join(", ")}</div></div></div>`).join("");
+    $("#fields").innerHTML = fields.map(fieldHtml).join("");
+    $("#files").innerHTML = filesHtml(); checkFiles();
+    $("#files").addEventListener("change", checkFiles);
+    $("#fields").addEventListener("input", (e) => { const o = e.target.dataset.other; if (o) $(`input[name="f-${o}"][value="__other__"]`).checked = true; });
+    $("#go").addEventListener("click", go);
+  } catch (e) { $("#result").innerHTML = `<p class="warn">${esc(e.message)}</p>`; $("#go").hidden = true; }
+})();
+</script>
+</body>
+</html>

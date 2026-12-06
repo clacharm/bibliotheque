@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traduction</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .proj { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 12px 4px; border-bottom: 1px solid var(--line); align-items: center; }
+  .proj h3 { margin: 0; font: 600 16px/1.3 var(--serif); }
+  .proj a.title { text-decoration: none; }
+  .proj a.title:hover { text-decoration: underline; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 16px; }
+  .grid2 label { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--muted); }
+  .grid2 input, .grid2 select { width: 100%; }
+  .meter { height: 8px; background: var(--soft); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
+  .meter > i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .4s; }
+  .work { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 18px; align-items: start; }
+  .parts { max-height: 76vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); position: sticky; top: 12px; }
+  .parts button { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: none; padding: 7px 10px; cursor: pointer; font-size: 13px; }
+  .parts button[aria-current="true"] { background: var(--soft); font-weight: 600; }
+  .parts .st { color: var(--muted); }
+  .parts .st.ok { color: var(--ok); } .parts .st.warn { color: var(--warn); }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 22px; padding: 8px 0; border-bottom: 1px solid var(--line); font-family: var(--serif); font-size: 16px; line-height: 1.55; }
+  .pair .en { color: var(--muted); }
+  .pair .fr { cursor: text; border-radius: 4px; }
+  .pair .fr:hover { background: var(--soft); }
+  .pair .fr.none { color: var(--muted); font-style: italic; font-family: var(--sans); font-size: 13px; }
+  .pair.h .en, .pair.h .fr { font-weight: 700; font-size: 18px; }
+  .pair .n { color: var(--muted); font: 11px var(--sans); display: block; }
+  .pair .bad { background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .pair textarea { width: 100%; min-height: 6em; font-family: var(--serif); font-size: 16px; }
+  .issues li button { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .issues li button:hover, .issues li button:focus-visible { text-decoration-style: solid; color: var(--ink); outline: none; }
+  .issues li { margin: 2px 0; }
+  .issues .ack { margin-left: 8px; font-size: 12px; padding: 1px 8px; }
+  .pair { scroll-margin-top: 30vh; }
+  .pair.hit { animation: hit 1.6s ease-out; }
+  @keyframes hit { from { background: color-mix(in srgb, var(--warn) 40%, transparent); } to { background: transparent; } }
+  .pair .why { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 4px; color: var(--warn); font: 12px var(--sans); }
+  .pair .tools { grid-column: 1 / -1; font-family: var(--sans); font-size: 13px; }
+  .pair .toolset { display: none; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .pair:hover .toolset, .pair.cur .toolset, .pair.flagged .toolset, .pair.todo .toolset, .pair:focus-within .toolset { display: flex; }
+  .pair .tl { font-size: 12px; padding: 2px 9px; }
+  .pair.cur { box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+  .pair .slot:empty { display: none; }
+  .pair .slot { margin-top: 6px; }
+  .pair .slot textarea { min-height: 5em; }
+  .pair .orig { display: inline-block; margin-left: 8px; font: 11px var(--sans); color: var(--muted); border: 1px solid var(--line); border-radius: 9px; padding: 0 6px; vertical-align: 2px; }
+  mark.flag { background: none; color: inherit; text-decoration: underline wavy var(--warn); text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
+  .flagtag { text-decoration: underline wavy var(--warn); text-underline-offset: 3px; }
+  .aibox, .proposal { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--paper); margin-top: 6px; }
+  .proposal { border-color: var(--accent); }
+  .proposal .ptxt { font-family: var(--serif); font-size: 16px; line-height: 1.55; margin: 4px 0; }
+  .chat .thread { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; max-height: 60vh; overflow: auto; }
+  .chat .thread:empty { display: none; }
+  .chat .me { align-self: flex-end; max-width: 85%; padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, var(--paper)); white-space: pre-wrap; }
+  .chat .it { align-self: flex-start; max-width: 95%; white-space: pre-wrap; }
+  .chat .who { display: block; font: 11px var(--sans); color: var(--muted); }
+  .chat .add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; margin-top: 4px; }
+  .chat .add .btn { font-size: 12px; padding: 2px 9px; }
+  .chat textarea { width: 100%; min-height: 3em; font: inherit; }
+  .probnav { position: sticky; bottom: 0; z-index: 5; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-top: 10px; box-shadow: 0 -4px 14px color-mix(in srgb, var(--ink) 12%, transparent); }
+  .probnav .btn { font-size: 13px; padding: 4px 10px; }
+  .parts .st.half { color: var(--accent); }
+  details.newv { margin-top: 8px; }
+  details.newv summary { cursor: pointer; color: var(--muted); }
+  .issues { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--paper)); font-size: 13px; }
+  .log { font: 12px/1.5 ui-monospace, Menlo, monospace; max-height: 150px; overflow-y: auto; background: var(--soft); border-radius: 6px; padding: 8px 10px; white-space: pre-wrap; }
+  .cost { font-size: 15px; }
+  details.panel > summary { cursor: pointer; font-weight: 600; }
+  .parts .st.val { color: var(--ok); font-weight: 700; }
+  .valbar { margin: 8px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .localnote { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .findbar { position: sticky; top: 0; z-index: 6; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; box-shadow: 0 4px 14px color-mix(in srgb, var(--ink) 12%, transparent); font-size: 13px; }
+  .findbar .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
+  .findbar input[type="text"] { flex: 1 1 14em; min-width: 10em; font-size: 14px; }
+  .findbar label { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); }
+  .findbar .btn { font-size: 13px; padding: 3px 10px; }
+  .findbar .err { color: var(--warn); }
+  .findbar .now { font-family: var(--serif); font-size: 15px; margin: 6px 0 2px; }
+  .findlist { max-height: 22vh; overflow-y: auto; margin: 6px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .findlist li button { all: unset; display: block; width: 100%; box-sizing: border-box; padding: 3px 4px; cursor: pointer; font-family: var(--serif); font-size: 14px; border-bottom: 1px solid var(--line); }
+  .findlist li button:hover, .findlist li button:focus-visible { background: var(--soft); }
+  .findlist li.on button { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .findlist li.skip button { opacity: .5; }
+  .findlist .at { font: 11px var(--sans); color: var(--muted); margin-right: 6px; }
+  .findbar mark, .findlist mark { background: color-mix(in srgb, var(--accent) 25%, transparent); color: inherit; border-radius: 2px; }
+  .findbar del, .findlist del { color: var(--warn); }
+  .findbar ins, .findlist ins { color: var(--ok); text-decoration: none; background: color-mix(in srgb, var(--ok) 14%, transparent); border-radius: 2px; }
+  mark.find { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 2px; }
+  mark.find.now { background: color-mix(in srgb, var(--accent) 55%, transparent); outline: 2px solid var(--accent); }
+  mark.find.skip { background: color-mix(in srgb, var(--muted) 20%, transparent); }
+  .parts .fh { display: inline-block; margin-left: 4px; font-size: 11px; padding: 0 5px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  @media (max-width: 900px) { .work { grid-template-columns: 1fr; } .parts { position: static; max-height: 240px; } .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="traduction">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main id="main"></main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+const QS = new URLSearchParams(location.search);
+const NAME = QS.get("p");
+const EFFORT_HELP = { low: "économique (conseillé)", medium: "moyen", high: "poussé : plus cher", default: "laisser le modèle décider" };
+const state = { project: null, part: 1, variant: QS.get("v") || "", poll: null, models: null, flags: [], raws: [], ens: [], cur: 0 };
+const main = document.getElementById("main");
+
+// Texts keep only <i>, <b> and <br/>; anything else the model might have written is shown as text.
+const safe = (t) => String(t ?? "").replace(/<(?!\/?(?:i|b)>|br\s*\/?>)/g, "&lt;");
+const usd = (v) => nf.format(Math.round(v * 100) / 100) + " $";
+
+// ------------------------------------------------------------------ list of projects
+async function listView() {
+  main.innerHTML = `<h1>Traduction</h1>
+    <p class="lede">Traduire en français un livre EPUB que vous avez le droit de traduire (domaine public, vos propres textes, documents dont vous avez les droits). Le livre est découpé en parties, envoyées une à une à Claude (chaque estimation affiche son coût avant l'envoi, avec un plafond) ou traduites gratuitement sur cet ordinateur par un modèle local (Ollama), paragraphe par paragraphe. Un paragraphe peut aussi être envoyé seul à l'IA, ou ouvert dans Google Traduction, DeepL ou Bing (un onglet du navigateur), dont on colle la traduction.</p>
+    <div id="key"></div>
+    <div class="panel"><h2 style="margin-top:0">Nouveau projet</h2>
+      <div class="grid2">
+        <label>Livre de la bibliothèque (titre ou auteur)<input type="search" id="q" placeholder="Chercher un EPUB…"></label>
+        <label>Ou chemin d'un fichier EPUB<input type="text" id="path" placeholder="/Users/…/livre.epub"></label>
+        <label>Nom du projet<input type="text" id="pname" placeholder="mon-livre"></label>
+        <label>Mots par partie<input type="number" id="pwords" value="1500" min="300" max="4000" step="100"></label>
+      </div>
+      <div id="hits" class="small" style="margin:10px 0"></div>
+      <div class="bar" style="margin-bottom:0"><button class="btn primary" id="create" disabled>Découper le livre</button><span class="small muted" id="msg" role="status"></span></div>
+    </div>
+    <h2>Projets</h2><div id="projects"></div>`;
+  let chosen = null;
+  const create = document.getElementById("create");
+  const refresh = () => (create.disabled = !(document.getElementById("pname").value.trim() && (chosen || document.getElementById("path").value.trim())));
+  ["pname", "path"].forEach((id) => (document.getElementById(id).oninput = refresh));
+  let timer;
+  document.getElementById("q").oninput = (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = e.target.value.trim();
+      const hits = document.getElementById("hits");
+      if (q.length < 2) { hits.innerHTML = ""; return; }
+      const rows = await api("/api/translation/library?q=" + encodeURIComponent(q)).catch(() => []);
+      hits.innerHTML = rows.length ? rows.map((r) => `<label style="display:block"><input type="radio" name="hit" value="${r.id}"> ${esc(r.title)} — ${esc(r.author || "auteur inconnu")} <span class="muted">${esc(r.language || "")}</span></label>`).join("") : "Aucun EPUB trouvé.";
+      hits.querySelectorAll("input").forEach((i) => (i.onchange = () => {
+        chosen = +i.value;
+        const row = rows.find((r) => r.id === chosen);
+        const name = document.getElementById("pname");
+        if (!name.value) name.value = row.title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+        refresh();
+      }));
+    }, 300);
+  };
+  create.onclick = async () => {
+    create.disabled = true;
+    document.getElementById("msg").textContent = "Découpage en cours…";
+    try {
+      const name = document.getElementById("pname").value.trim();
+      const body = { name, words: +document.getElementById("pwords").value };
+      if (chosen) body.file_id = chosen; else body.path = document.getElementById("path").value.trim();
+      const r = await post("/api/translation/projects", body);
+      location.href = "/traduction?p=" + encodeURIComponent(r.name);
+    } catch (e) { document.getElementById("msg").textContent = e.message; create.disabled = false; }
+  };
+  const [projects, models] = await Promise.all([api("/api/translation/projects"), api("/api/translation/models")]);
+  if (!models.key_set) document.getElementById("key").innerHTML = `<div class="panel">Aucune clé Anthropic : ajoutez-la dans <a href="/reglages">Réglages</a> pour traduire avec Claude${models.ollama ? ", ou traduisez avec un modèle local (Ollama est lancé)" : " ; sans clé, il reste les modèles locaux, avec l'application Ollama"}.</div>`;
+  document.getElementById("projects").innerHTML = projects.length ? projects.map((p) => {
+    const vs = Object.entries(p.variants).map(([v, s]) => `${esc(v)} : ${s.done}/${p.parts} parties${s.issues ? ` (<a href="/traduction?p=${encodeURIComponent(p.name)}&v=${encodeURIComponent(v)}&check=1">${s.issues} à vérifier</a>)` : ""}, ${usd(s.usd)}`).join(" · ");
+    return `<div class="proj"><div><h3><a class="title" href="/traduction?p=${encodeURIComponent(p.name)}">${esc(p.title)}</a></h3><div class="small muted">${esc(p.author || "")} · ${nf.format(p.words)} mots · ${p.parts} parties</div><div class="small">${vs || "Pas encore traduit"}</div></div><a class="btn" href="/traduction?p=${encodeURIComponent(p.name)}">Ouvrir</a></div>`;
+  }).join("") : `<p class="muted">Aucun projet pour l'instant.</p>`;
+}
+
+// ------------------------------------------------------------------ one project
+async function projectView() {
+  const [project, models] = await Promise.all([api("/api/translation/projects/" + encodeURIComponent(NAME)), api("/api/translation/models")]);
+  state.project = project; state.models = models;
+  const variants = Object.keys(project.variants);
+  if (!variants.includes(state.variant)) state.variant = variants.find((v) => v === "opus") || variants[0] || "";
+  if (QS.has("check")) state.part = nextToCheck(0) || 1;
+  if (QS.has("part")) state.part = Math.max(1, Math.min(project.parts.length, +QS.get("part") || 1));
+  main.innerHTML = `<p class="small"><a href="/traduction">← Tous les projets</a></p>
+    <h1>${esc(project.title)}</h1><p class="lede">${esc(project.author || "")} · ${project.parts.length} parties · ${nf.format(project.parts.reduce((a, p) => a + p.words, 0))} mots</p>
+    <div class="panel" id="runpanel"></div>
+    <details class="panel"><summary>Organiser les parties : ajouter, supprimer, regrouper</summary><div id="structurepanel"></div></details>
+    <div class="work">
+      <div><div class="bar" style="margin-top:0"><label class="small muted">Version vue <select id="vsel"></select></label></div><div class="parts" id="parts"></div>
+        <details class="newv"><summary class="small">+ Nouvelle version (ex. Google à la main)</summary><div class="bar"><input type="text" id="newv" placeholder="google" style="width:9em"><button class="btn" id="newvgo">Créer</button></div><p class="small muted" id="newvout">Une version vide, remplie paragraphe par paragraphe : boutons Google, DeepL, Bing ou ✎ sous chaque paragraphe. Ce qui manque peut ensuite être complété par un modèle (« Traduire » ci-dessus).</p></details></div>
+      <div><div class="findbar" id="findbar" hidden></div><div class="bar" style="margin-top:0"><button class="btn" id="prev">← Précédente</button><b id="ptitle" class="grow"></b><button class="btn" id="next">Suivante →</button><button class="btn" id="findbtn" title="Chercher et remplacer dans tout le livre (⌘F)">🔍 Chercher</button></div><div id="pissues"></div><div id="view"></div><div class="probnav bar" id="probnav" hidden></div></div>
+    </div>
+    <div class="panel" id="exportpanel"></div>
+    <details class="panel" id="gloss"><summary>Glossaire (termes imposés et noms à garder) — priorité 1</summary><p class="small muted">Format TOML. Le glossaire du projet remplace le glossaire commun s'il existe.</p><div id="glbody"></div></details>
+    <details class="panel" id="style"><summary>Fiche de style (décisions éditoriales) — priorité 2</summary><p class="small muted">Une décision par ligne : temps du récit, tutoiement ou vouvoiement, voix des personnages… Elle est jointe à chaque demande, après le glossaire. Viennent ensuite les traductions précédentes (parties validées d'abord), puis le libre choix du modèle.</p><div id="stbody"></div></details>`;
+  document.getElementById("newvgo").onclick = () => {
+    const v = val("newv");
+    if (!/^[\w.-]+$/.test(v) || ["source", "library"].includes(v)) { document.getElementById("newvout").textContent = "Nom : lettres, chiffres, tirets et points seulement (ni « source » ni « library »)."; return; }
+    addVariant(v); showPart(state.part);
+  };
+  document.getElementById("findbtn").onclick = openFind;
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "f") { e.preventDefault(); openFind(); return; }
+    if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select, [contenteditable]")) return;
+    const key = e.key.toLowerCase();
+    if (key === "n" || key === "j") { e.preventDefault(); goProblem(1); }
+    else if (key === "p" || key === "k") { e.preventDefault(); goProblem(-1); }
+    else if (key === "t") { e.preventDefault(); goTodo(); }
+  });
+  runPanel(); exportPanel(); structurePanel(); glossary(); stylesheet(); renderVersions(); renderParts(); await showPart(state.part);
+  const job = await api("/api/translation/job");
+  if (job.running && job.name === NAME) watch();
+}
+
+function structurePanel() {
+  const parts = state.project.parts;
+  const options = parts.map((p) => `<option value="${p.id}" ${p.id === state.part ? "selected" : ""}>${p.id}. ${esc(p.title)}</option>`).join("");
+  document.getElementById("structurepanel").innerHTML = `<p class="small muted">Ces changements s’appliquent à toutes les versions. Les traductions sont conservées et les parties renumérotées. Une sauvegarde est créée avant chaque modification. Regroupez uniquement des parties consécutives du même chapitre.</p>
+    <div class="grid2"><label>De la partie<select id="struct-from">${options}</select></label><label>À la partie<select id="struct-to">${options}</select></label></div>
+    <div class="bar"><button class="btn" id="struct-merge">Regrouper</button><button class="btn" id="struct-delete">Supprimer la sélection</button><button class="btn" id="struct-undo">Annuler la dernière modification de structure</button></div>
+    <details><summary>Ajouter une partie</summary><div class="grid2"><label>Insérer après<select id="struct-after"><option value="0">Au début du livre</option>${options}</select></label><label>Titre<input id="struct-title" type="text" maxlength="200"></label></div>
+      <label><input id="struct-chapter" type="checkbox"> Commencer un nouveau chapitre</label><label style="display:block">Texte original (une ligne vide entre les paragraphes)<textarea id="struct-text" rows="6" style="width:100%" placeholder="Collez ici le texte à ajouter et à traduire…"></textarea></label><button class="btn" id="struct-insert">Ajouter la partie</button></details><p id="struct-out" class="small" role="status"></p>`;
+  const act = async (action) => {
+    const out = document.getElementById("struct-out");
+    const from = +val("struct-from"), to = +val("struct-to");
+    if (["merge", "delete"].includes(action) && to < from) { out.textContent = "La dernière partie doit suivre la première."; return; }
+    if (action === "delete" && !confirm(`Supprimer les parties ${from} à ${to} et leurs traductions dans toutes les versions ? Une sauvegarde permettra de les restaurer.`)) return;
+    if (action === "undo" && !confirm("Restaurer toutes les versions à l’état précédant la dernière modification de structure ? L’état actuel sera sauvegardé.")) return;
+    const ids = ["merge", "delete"].includes(action) ? Array.from({ length: to - from + 1 }, (_, i) => from + i) : [];
+    const body = { action, ids, after: +val("struct-after"), title: val("struct-title"), text: document.getElementById("struct-text").value, new_chapter: document.getElementById("struct-chapter").checked };
+    document.querySelectorAll("#structurepanel button").forEach((b) => (b.disabled = true));
+    try {
+      const result = await post(`/api/translation/projects/${encodeURIComponent(NAME)}/structure`, body);
+      state.project = await api(`/api/translation/projects/${encodeURIComponent(NAME)}`);
+      state.part = Math.min(result.part || state.part, state.project.parts.length);
+      find.hits = []; renderVersions(); renderParts(); runPanel(); exportPanel(); structurePanel(); await showPart(state.part);
+      document.getElementById("struct-out").textContent = `Structure mise à jour. Sauvegarde : ${result.backup}`;
+    } catch (e) { out.textContent = e.message; }
+    finally { document.querySelectorAll("#structurepanel button").forEach((b) => (b.disabled = false)); }
+  };
+  ["merge", "delete", "insert", "undo"].forEach((action) => (document.getElementById("struct-" + action).onclick = () => act(action)));
+}
+
+function renderVersions() {
+  const sel = document.getElementById("vsel");
+  const vs = Object.keys(state.project.variants);
+  sel.innerHTML = vs.length ? vs.map((v) => `<option ${v === state.variant ? "selected" : ""}>${esc(v)}</option>`).join("") : `<option value="">(aucune)</option>`;
+  sel.onchange = () => { state.variant = sel.value; state.shelved?.(); renderParts(); showPart(state.part).then(() => find.open && runFind()); };
+}
+
+// ------------------------------------------------------------------ translation web sites (no API: a browser tab)
+const SITES = {
+  google: { label: "Google", name: "Google Traduction", url: (t) => "https://translate.google.com/?sl=en&tl=fr&op=translate&text=" + encodeURIComponent(t) },
+  deepl: { label: "DeepL", name: "DeepL", url: (t) => "https://www.deepl.com/translator#en/fr/" + encodeURIComponent(t.replace(/\\/g, "\\\\").replace(/\//g, "\\/")) },
+  bing: { label: "Bing", name: "Bing Traducteur", url: (t) => "https://www.bing.com/translator?from=en&to=fr&text=" + encodeURIComponent(t) },
+};
+const ORIGIN_LABEL = (o) => (SITES[o] ? SITES[o].label : o?.startsWith("ia:") ? "IA " + (state.models?.models.find((x) => x.id === o.slice(3))?.label || o.slice(3).replace(/^ollama:/, "")) : o === "main" ? "corrigé" : "");
+const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
+// Stored text (escaped, with <i>, <b>, <br/>) as a web site should read it: plain characters, line breaks kept.
+const plainOf = (t) => { const d = document.createElement("div"); d.innerHTML = safe(t).replace(/<br\s*\/?>/g, "\n"); return d.textContent.trim(); };
+function openSite(site, text) {
+  const url = SITES[site].url(text);
+  fetch("/api/open-url?url=" + encodeURIComponent(url), { method: "POST" }).then((r) => { if (!r.ok) throw new Error(); }).catch(() => window.open(url, "_blank"));
+}
+
+// ------------------------------------------------------------------ the parts, and moving from problem to problem
+function renderParts() {
+  const done = state.project.variants[state.variant]?.parts || {};
+  const hits = {};
+  if (find.open) find.hits.forEach((h) => (hits[h.part] = (hits[h.part] || 0) + 1));
+  document.getElementById("parts").innerHTML = state.project.parts.map((p) => {
+    const d = done[p.id];
+    const mark = !d ? `<span class="st">·</span>` : d.validated ? `<span class="st val" title="Partie validée">★</span>` : d.issues ? `<span class="st warn" title="${d.issues} point(s) à vérifier">⚠</span>` : d.missing ? `<span class="st half" title="${d.missing} paragraphe(s) pas encore traduit(s)">◐</span>` : `<span class="st ok">✓</span>`;
+    return `<button data-n="${p.id}" ${p.id === state.part ? 'aria-current="true"' : ""}>${mark}<span>${esc(p.title.slice(0, 34))}${hits[p.id] ? `<span class="fh" title="${hits[p.id]} résultat(s) de la recherche">${hits[p.id]}</span>` : ""}</span><span class="small muted num">${p.words}</span></button>`;
+  }).join("");
+  document.querySelectorAll("#parts button").forEach((b) => (b.onclick = () => showPart(+b.dataset.n)));
+}
+
+const doneParts = () => state.project.variants[state.variant]?.parts || {};
+// Parts of the current version with points to check, after (or before) `from`, wrapping round.
+function nextToCheck(from) {
+  const ids = state.project.parts.map((p) => p.id).filter((id) => doneParts()[id]?.issues);
+  return ids.find((id) => id > from) || ids[0] || 0;
+}
+function prevToCheck(from) {
+  const ids = state.project.parts.map((p) => p.id).filter((id) => doneParts()[id]?.issues);
+  return [...ids].reverse().find((id) => id < from) || ids[ids.length - 1] || 0;
+}
+// The next part with paragraphs not translated yet in the current version.
+function nextToTranslate(from) {
+  const d = doneParts();
+  return state.project.parts.map((p) => p.id).find((id) => id > from && (!d[id] || d[id].missing)) || 0;
+}
+
+function focusPara(k, { scroll = true } = {}) {
+  state.cur = k;
+  document.querySelectorAll(".pair.cur").forEach((el) => el.classList.remove("cur"));
+  const el = document.getElementById("pp" + k);
+  if (!el) return;
+  el.classList.add("cur");
+  if (scroll) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
+  paintNav();
+}
+
+const flaggedKs = () => [...new Set(state.flags.flatMap((f) => f.paragraphs))].sort((a, b) => a - b);
+const todoKs = () => state.raws.flatMap((fr, i) => (fr === null ? [i + 1] : []));
+
+async function goProblem(dir) {
+  const ks = flaggedKs();
+  const k = dir > 0 ? ks.find((x) => x > state.cur) : [...ks].reverse().find((x) => x < state.cur);
+  if (k) return focusPara(k);
+  const other = dir > 0 ? nextToCheck(state.part) : prevToCheck(state.part);
+  if (other && other !== state.part) {
+    await showPart(other);
+    const there = flaggedKs();
+    return focusPara(dir > 0 ? there[0] : there[there.length - 1]);
+  }
+  if (ks.length) focusPara(dir > 0 ? ks[0] : ks[ks.length - 1]);
+}
+
+// A problem of paragraph k has been dealt with (acknowledged, corrected): straight on to the next problem, without
+// going back up to the bar; stay on k when it still has one (another point, or the correction raised a new one).
+async function afterFix(k, wasFlagged) {
+  await refreshPart(k);
+  if (!wasFlagged) return;
+  if (flaggedKs().includes(k)) return focusPara(k);
+  const other = nextToCheck(state.part);
+  if (!flaggedKs().length && (!other || other === state.part)) return flash("Plus aucun problème à vérifier.");
+  await goProblem(1);
+}
+
+async function goTodo() {
+  const k = todoKs().find((x) => x > state.cur) || 0;
+  if (k) return focusPara(k);
+  const other = nextToTranslate(state.part);
+  if (other) { await showPart(other); return focusPara(todoKs()[0] || 1); }
+  flash("Tout est traduit dans cette version.");
+}
+
+function paintNav() {
+  const bar = document.getElementById("probnav");
+  if (!bar) return;
+  const ks = flaggedKs(), todo = todoKs();
+  const parts = Object.values(doneParts()).filter((d) => d.issues).length;
+  const at = ks.indexOf(state.cur);
+  bar.hidden = !ks.length && !parts && !todo.length;
+  bar.innerHTML = `<span class="grow small">${ks.length ? `⚠ ${at >= 0 ? `problème ${at + 1} / ${ks.length}` : `${ks.length} paragraphe(s) à vérifier`} dans cette partie` : "Rien à vérifier ici"}${parts ? ` · ${parts} partie(s) à vérifier` : ""}${todo.length ? ` · ${todo.length} paragraphe(s) non traduit(s)` : ""}</span>
+    <button class="btn" data-go="-1" title="Touche P">↑ Problème précédent</button><button class="btn" data-go="1" title="Touche N">Problème suivant ↓</button>${todo.length || nextToTranslate(state.part) ? `<button class="btn" data-todo title="Touche T">Non traduit suivant →</button>` : ""}`;
+  bar.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => goProblem(+b.dataset.go)));
+  const t = bar.querySelector("[data-todo]");
+  if (t) t.onclick = goTodo;
+}
+
+// Underline, inside the text only, what a mark points at (a regular expression, or the italic and bold).
+function markText(root, re, title) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const t = node.nodeValue;
+    const frag = document.createDocumentFragment();
+    let m, last = 0, any = false;
+    re.lastIndex = 0;
+    while ((m = re.exec(t))) {
+      if (!m[0]) { re.lastIndex += 1; continue; }
+      any = true;
+      frag.append(t.slice(last, m.index));
+      const mk = document.createElement("mark");
+      mk.className = "flag"; mk.title = title; mk.textContent = m[0];
+      frag.append(mk);
+      last = m.index + m[0].length;
+    }
+    if (any) { frag.append(t.slice(last)); node.replaceWith(frag); }
+  }
+}
+function paintMarks(flags) {
+  flags.forEach((f) => f.paragraphs.forEach((k) => f.marks.forEach((mk) => {
+    const el = document.querySelector(`#pp${k} .${mk.side} .txt`);
+    if (!el) return;
+    if (mk.tags) el.querySelectorAll("i, b").forEach((x) => { x.classList.add("flagtag"); x.title = f.what; });
+    else { try { markText(el, new RegExp(mk.pattern, mk.flags), f.what); } catch { /* a pattern this browser cannot read */ } }
+  })));
+}
+
+// ------------------------------------------------------------------ one part
+const partUrl = (n) => `/api/translation/projects/${encodeURIComponent(NAME)}/part/${n}`;
+
+async function reloadProject() { state.project = await api("/api/translation/projects/" + encodeURIComponent(NAME)); renderParts(); }
+
+// After a change: the part drawn again where it was, the same paragraph kept in view.
+async function refreshPart(k) {
+  await reloadProject();
+  const y = window.scrollY;
+  await showPart(state.part, { keepScroll: true });
+  window.scrollTo(0, y);
+  if (k) focusPara(k, { scroll: false });
+}
+
+function ensureVariant() {
+  if (state.variant) return state.variant;
+  addVariant("web");
+  return state.variant;
+}
+function addVariant(name) {
+  if (!state.project.variants[name]) state.project.variants[name] = { model: "web", parts: {} };
+  state.variant = name;
+  renderVersions(); renderParts();
+}
+
+async function showPart(n, { keepScroll = false } = {}) {
+  state.part = n;
+  state.cur = 0;
+  document.querySelectorAll("#parts button").forEach((b) => b.toggleAttribute("aria-current", +b.dataset.n === n));
+  document.querySelector(`#parts button[data-n="${n}"]`)?.scrollIntoView({ block: "nearest" });
+  const d = await api(`${partUrl(n)}?variant=${encodeURIComponent(state.variant)}`);
+  state.flags = d.flags;
+  state.raws = d.rows.filter((r) => r.tag !== "hr").map((r) => r.fr);
+  state.ens = d.rows.filter((r) => r.tag !== "hr").map((r) => r.en);
+  document.getElementById("ptitle").innerHTML = `${d.id}/${d.total} — ${esc(d.title)}${d.model_id ? ` <span class="small muted" style="font-weight:400">· traduit par ${esc(d.model_id)}</span>` : ""}`;
+  document.getElementById("prev").disabled = n <= 1;
+  document.getElementById("next").disabled = n >= d.total;
+  document.getElementById("prev").onclick = () => showPart(n - 1);
+  document.getElementById("next").onclick = () => showPart(n + 1);
+  const why = {};
+  d.flags.forEach((f) => f.paragraphs.forEach((k) => (why[k] = [...(why[k] || []), f])));
+  const next = nextToCheck(n);
+  document.getElementById("pissues").innerHTML = d.issues.length
+    ? `<div class="issues"><b>À vérifier :</b> <span class="muted">cliquez pour aller au paragraphe ; touches N et P pour passer d'un problème à l'autre</span><ul style="margin:4px 0 0 18px;padding:0">${d.flags.map((f, j) => `<li>${f.paragraphs.length ? `<button data-j="${j}" title="Aller au paragraphe">${esc(f.issue)}</button>` : esc(f.issue)}<button class="btn ack" data-ack="${j}" title="Vu : retirer ce point de la liste">✓ Acquitter</button></li>`).join("")}</ul><div class="bar" style="margin:6px 0 0">${d.issues.length > 1 ? `<button class="btn" id="ackall">✓ Tout acquitter</button>` : ""}${next && next !== n ? `<button class="btn" id="nextcheck">Partie suivante à vérifier (${next}) →</button>` : ""}</div></div>`
+    : next && next !== n ? `<div class="bar"><span class="small muted grow">Rien à vérifier dans cette partie.</span><button class="btn" id="nextcheck">Partie suivante à vérifier (${next}) →</button></div>` : "";
+  if (d.rows.some((r) => r.fr !== null) && state.variant) {
+    document.getElementById("pissues").insertAdjacentHTML("beforeend", `<div class="valbar">${d.validated
+      ? `<span class="small"><b style="color:var(--ok)">★ Partie validée</b> : conservée telle quelle (jamais retraduite) et servant de référence aux parties suivantes.</span><button class="btn" id="valbtn">Retirer la validation</button>`
+      : `<button class="btn" id="valbtn" title="La partie est conservée telle quelle et sert de référence en priorité">★ Valider cette partie</button>${d.issues.length ? `<span class="small muted">(il reste ${d.issues.length} point(s) à vérifier)</span>` : ""}`}</div>`);
+    document.getElementById("valbtn").onclick = async () => {
+      await post(`${partUrl(n)}/validate`, { variant: state.variant, validated: !d.validated });
+      refreshPart(state.cur);
+    };
+  }
+  document.querySelectorAll("#pissues [data-j]").forEach((b) => (b.onclick = () => focusPara(d.flags[+b.dataset.j].paragraphs[0])));
+  const ack = async (issue, k) => {
+    const wasFlagged = !!k && flaggedKs().includes(k);
+    try { await post(`${partUrl(n)}/acknowledge`, { variant: state.variant, issue }); await (k ? afterFix(k, wasFlagged) : refreshPart()); }
+    catch (e) { flash(e.message); }
+  };
+  document.querySelectorAll("#pissues [data-ack]").forEach((b) => (b.onclick = () => ack(d.flags[+b.dataset.ack].issue)));
+  const all = document.getElementById("ackall");
+  if (all) all.onclick = () => ack(null);
+  const nc = document.getElementById("nextcheck");
+  if (nc) nc.onclick = () => showPart(next).then(() => focusPara(flaggedKs()[0]));
+  let k = 0;
+  document.getElementById("view").innerHTML = d.rows.map((r) => {
+    if (r.tag === "hr") return "<hr>";
+    k += 1;
+    const head = /^h[1-6]$/.test(r.tag);
+    const flags = why[k] || [];
+    const origin = ORIGIN_LABEL(d.origins[k]);
+    const fr = r.fr === null
+      ? `<div class="fr none">Pas encore traduit${state.variant ? "" : " (choisissez ou créez une version)"}</div>`
+      : `<div class="fr ${flags.length ? "bad" : ""}" data-k="${k}" title="Double-clic pour corriger"><span class="txt">${safe(r.fr)}</span>${origin ? `<span class="orig">${esc(origin)}</span>` : ""}</div>`;
+    const notes = flags.map((f) => `<div class="why">⚠ ${esc(f.what)} <button class="btn ack" data-ackone="${esc(f.issue)}" title="Vu : retirer ce point">✓ Acquitter</button></div>`).join("");
+    const tools = `<span class="toolset"><button class="btn tl" data-tool="edit" title="Corriger à la main (double-clic sur le texte)">✎ ${r.fr === null ? "Saisir" : "Corriger"}</button><button class="btn tl" data-tool="ia" title="Renvoyer ce seul paragraphe au modèle">↻ IA</button>${Object.entries(SITES).map(([id, s]) => `<button class="btn tl" data-tool="site" data-site="${id}" title="Ouvrir ce paragraphe dans ${s.name} (navigateur), puis coller la traduction ici">${s.label}</button>`).join("")}</span>`;
+    return `<div class="pair ${head ? "h" : ""} ${flags.length ? "flagged" : ""} ${r.fr === null ? "todo" : ""}" id="pp${k}" data-k="${k}"><div class="en"><span class="n">§${k}</span><span class="txt">${safe(r.en)}</span></div>${fr}<div class="tools">${notes}${tools}<div class="slot"></div></div></div>`;
+  }).join("");
+  paintMarks(d.flags);
+  document.querySelectorAll("#view .pair").forEach((el) => {
+    const pk = +el.dataset.k;
+    el.addEventListener("click", (e) => { if (!e.target.closest("textarea, input, select, button")) focusPara(pk, { scroll: false }); });
+    el.querySelector(".fr[data-k]")?.addEventListener("dblclick", () => openTool(pk, "edit"));
+    el.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => openTool(pk, b.dataset.tool, b.dataset.site)));
+    el.querySelectorAll("[data-ackone]").forEach((b) => (b.onclick = () => ack(b.dataset.ackone, pk)));
+  });
+  if (!keepScroll && QS.has("check") && !state.checked) { state.checked = true; const f = flaggedKs()[0]; if (f) focusPara(f); }
+  paintNav();
+  if (find.open) { if (find.scope === "part" && find.scopedTo !== n) runFind(); else paintFinds(); }
+}
+
+// ------------------------------------------------------------------ find and replace in the whole book
+// The server searches every paragraph and gives, for each match, its part, paragraph and place in the text shown
+// (a line break counts as one character); the page goes from one to the next and shows it before replacing.
+const find = { open: false, hits: [], total: 0, stats: null, i: -1, ignored: new Set(), undos: [], seq: 0, err: "", scope: "book", scopedTo: 0, sure: false, timer: 0 };
+const LIST_MAX = 400;
+const hitKey = (h) => `${h.part}:${h.paragraph}:${h.start}`;
+const before = (h, p, k, s) => h.part < p || (h.part === p && (h.paragraph < k || (h.paragraph === k && h.start < s)));
+const findUrl = (what) => `/api/translation/projects/${encodeURIComponent(NAME)}/${what}`;
+const fv = (id) => document.getElementById(id);
+
+function openFind() {
+  const bar = fv("findbar");
+  if (!find.open) {
+    find.open = true;
+    bar.hidden = false;
+    bar.innerHTML = `<div class="row"><input type="text" id="fq" placeholder="Chercher dans tout le livre…" aria-label="Chercher" autocomplete="off" spellcheck="false"><input type="text" id="frep" placeholder="Remplacer par… (vide : supprimer)" aria-label="Remplacer par" autocomplete="off" spellcheck="false"><button class="btn" id="fclose" title="Fermer (Échap)">✕</button></div>
+      <div class="row"><label>Dans <select id="fside"><option value="fr">la version vue (français)</option><option value="en">l'original (anglais, lecture seule)</option></select></label><label>Portée <select id="fscope"><option value="book">tout le livre</option><option value="part">cette partie</option></select></label>
+        <label title="Les majuscules doivent correspondre"><input type="checkbox" id="fcase"> Aa exact</label><label title="Seulement des mots entiers"><input type="checkbox" id="fword"> mot entier</label><label title="« eleve » trouve « élève »"><input type="checkbox" id="facc"> sans accents</label><label title="Expression régulière (Python) ; dans le remplacement, \\1 reprend le premier groupe"><input type="checkbox" id="fre"> expression régulière</label></div>
+      <div class="row"><span class="grow" id="fstat" role="status"></span><button class="btn" id="fprev" title="Maj+Entrée">↑ Précédent</button><button class="btn" id="fnext" title="Entrée">↓ Suivant</button><button class="btn" id="fone" title="Remplacer celui-ci puis aller au suivant (Entrée dans le champ Remplacer)">Remplacer</button><button class="btn" id="fskip" title="Ne pas le remplacer, ni avec « Tout remplacer »">Ignorer</button><button class="btn" id="fall"></button><button class="btn" id="fundo" hidden></button></div>
+      <div class="now" id="fnow"></div><ul class="findlist" id="flist"></ul>`;
+    const again = () => { clearTimeout(find.timer); find.timer = setTimeout(() => runFind(), 250); };
+    ["fq", "frep"].forEach((id) => fv(id).addEventListener("input", again));
+    ["fside", "fscope", "fcase", "fword", "facc", "fre"].forEach((id) => fv(id).addEventListener("change", () => runFind()));
+    fv("fq").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); goFind(e.shiftKey ? -1 : 1); }
+      if (e.key === "Escape") closeFind();
+    });
+    fv("frep").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); replaceOne(); }
+      if (e.key === "Escape") closeFind();
+    });
+    fv("fclose").onclick = closeFind;
+    fv("fprev").onclick = () => goFind(-1);
+    fv("fnext").onclick = () => goFind(1);
+    fv("fone").onclick = replaceOne;
+    fv("fskip").onclick = ignoreOne;
+    fv("fall").onclick = replaceAll;
+    fv("fundo").onclick = undoFind;
+    const picked = getSelection().toString().trim();
+    if (picked && !picked.includes("\n") && picked.length < 80) fv("fq").value = picked;
+    renderFind();
+    if (fv("fq").value) runFind();
+  }
+  fv("fq").focus();
+  fv("fq").select();
+}
+
+function closeFind() {
+  find.open = false;
+  fv("findbar").hidden = true;
+  fv("findbar").innerHTML = "";
+  find.hits = []; find.i = -1;
+  clearFinds(); renderParts();
+}
+
+function findBody(extra) {
+  return {
+    variant: state.variant, query: fv("fq").value, side: fv("fside").value, replacement: fv("frep").value,
+    regex: fv("fre").checked, case: fv("fcase").checked, word: fv("fword").checked, accents: fv("facc").checked,
+    parts: find.scope === "part" ? [state.part] : null, ...extra,
+  };
+}
+
+// Search again; `from` (part, paragraph, start) puts the current match on the first one at or after it.
+async function runFind(from) {
+  const seq = ++find.seq;
+  find.scope = fv("fscope").value;
+  find.scopedTo = state.part;
+  find.sure = false;
+  find.err = "";
+  if (!fv("fq").value) { find.hits = []; find.total = 0; find.stats = null; }
+  else if (fv("fside").value === "fr" && !state.variant) { find.hits = []; find.total = 0; find.stats = null; find.err = "Aucune version : choisissez-en une, ou cherchez dans l'original."; }
+  else {
+    try {
+      const r = await post(findUrl("search"), findBody());
+      if (seq !== find.seq) return;
+      find.hits = r.hits; find.total = r.total; find.stats = r;
+    } catch (e) {
+      if (seq !== find.seq) return;
+      find.hits = []; find.total = 0; find.stats = null; find.err = e.message;
+    }
+  }
+  const keys = new Set(find.hits.map(hitKey));
+  find.ignored = new Set([...find.ignored].filter((k) => keys.has(k)));
+  find.i = from ? find.hits.findIndex((h) => !before(h, from.part, from.paragraph, from.start)) : -1;
+  if (from && find.i < 0 && find.hits.length) find.i = 0;
+  renderFind(); renderParts(); paintFinds();
+}
+
+async function goFind(dir) {
+  const hs = find.hits;
+  if (!hs.length) return;
+  if (find.i < 0) {
+    // from where the reader is: the first match after the paragraph in view (or the last one before it)
+    const after = hs.findIndex((h) => !before(h, state.part, state.cur || 1, 0));
+    find.i = dir > 0 ? (after < 0 ? 0 : after) : (after <= 0 ? hs.length - 1 : after - 1);
+  } else find.i = (find.i + dir + hs.length) % hs.length;
+  await showHit();
+}
+
+async function showHit() {
+  const h = find.hits[find.i];
+  if (!h) return;
+  if (h.part !== state.part) await showPart(h.part);
+  focusPara(h.paragraph);
+  paintFinds(); renderFind();
+}
+
+const shown = (t) => esc(t).replace(/\n/g, "↵");
+function snippet(h, preview, wide) {
+  const b = wide ? h.before : h.before.slice(-40), a = wide ? h.after : h.after.slice(0, 40);
+  const mid = preview ? `<del>${shown(h.match)}</del><ins>${shown(h.replaced ?? "")}</ins>` : `<mark>${shown(h.match)}</mark>`;
+  return `${b.length < h.before.length ? "…" : ""}${shown(b)}${mid}${shown(a)}${a.length < h.after.length ? "…" : ""}`;
+}
+
+function renderFind() {
+  if (!find.open) return;
+  const hs = find.hits, h = hs[find.i], st = find.stats;
+  const preview = fv("frep").value !== "" && fv("fside").value === "fr";
+  const editable = fv("fside").value === "fr" && !!state.variant;
+  const left = hs.filter((x) => !find.ignored.has(hitKey(x))).length + (find.total - hs.length);
+  fv("fstat").innerHTML = find.err ? `<span class="err">${esc(find.err)}</span>`
+    : !fv("fq").value ? `<span class="muted">Tapez ce qu'il faut chercher. Entrée : suivant ; Maj+Entrée : précédent ; Échap : fermer.</span>`
+    : !find.total ? "Aucun résultat."
+    : `<b>${h ? `${find.i + 1} / ` : ""}${nf.format(find.total)}</b> résultat(s) dans ${st.paragraphs} paragraphe(s), ${st.parts} partie(s)${find.total > hs.length ? ` (les ${nf.format(hs.length)} premiers affichés)` : ""}${find.ignored.size ? ` · ${find.ignored.size} ignoré(s)` : ""}`;
+  fv("fprev").disabled = fv("fnext").disabled = !hs.length;
+  fv("fone").disabled = fv("fskip").disabled = !h || !editable;
+  fv("fone").textContent = fv("frep").value === "" ? "Supprimer" : "Remplacer";
+  fv("fall").hidden = !editable || !left;
+  fv("fall").className = find.sure ? "btn primary" : "btn";
+  fv("fall").textContent = find.sure ? `Confirmer : ${fv("frep").value === "" ? "supprimer" : "remplacer"} ${nf.format(left)} occurrence(s) ?` : `Tout remplacer (${nf.format(left)})`;
+  const undo = find.undos[find.undos.length - 1];
+  fv("fundo").hidden = !undo;
+  if (undo) fv("fundo").textContent = `↶ Annuler (${undo.label})`;
+  fv("fnow").innerHTML = h ? `<span class="small muted">Partie ${h.part}, §${h.paragraph}${find.ignored.has(hitKey(h)) ? " · ignoré" : ""} :</span> ${snippet(h, preview, true)}` : "";
+  fv("flist").innerHTML = hs.slice(0, LIST_MAX).map((x, j) => `<li class="${j === find.i ? "on" : ""} ${find.ignored.has(hitKey(x)) ? "skip" : ""}"><button data-i="${j}"><span class="at">P${x.part} §${x.paragraph}</span>${snippet(x, preview, false)}</button></li>`).join("")
+    + (hs.length > LIST_MAX ? `<li class="small muted" style="padding:4px">… et ${nf.format(find.total - LIST_MAX)} autre(s) : Suivant pour y aller.</li>` : "");
+  fv("flist").querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { find.i = +b.dataset.i; showHit(); }));
+  fv("flist").querySelector("li.on")?.scrollIntoView({ block: "nearest" });
+}
+
+// Highlight characters start..end of a paragraph's text as shown (a <br> counts as one character).
+function markRange(root, start, end, cls) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  const pieces = [];
+  let pos = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeType === 1) { if (node.tagName === "BR") pos += 1; continue; }
+    const len = node.nodeValue.length, a = Math.max(start, pos), b = Math.min(end, pos + len);
+    if (a < b) pieces.push([node, a - pos, b - pos]);
+    pos += len;
+  }
+  for (const [node, a, b] of pieces) {
+    const range = document.createRange();
+    range.setStart(node, a); range.setEnd(node, b);
+    const mk = document.createElement("mark");
+    mk.className = cls;
+    range.surroundContents(mk);
+  }
+}
+function clearFinds() {
+  document.querySelectorAll("#view mark.find").forEach((mk) => { const parent = mk.parentNode; mk.replaceWith(...mk.childNodes); parent.normalize(); });
+}
+function paintFinds() {
+  clearFinds();
+  if (!find.open) return;
+  const side = fv("fside").value, now = find.hits[find.i];
+  find.hits.forEach((h) => {
+    if (h.part !== state.part) return;
+    const el = document.querySelector(`#pp${h.paragraph} .${side} .txt`);
+    if (el) markRange(el, h.start, h.end, `find${h === now ? " now" : ""}${find.ignored.has(hitKey(h)) ? " skip" : ""}`);
+  });
+}
+
+function ignoreOne() {
+  const h = find.hits[find.i];
+  if (!h) return;
+  find.ignored.add(hitKey(h));
+  goFind(1);
+}
+
+// After a change: the project, the part in view and the search drawn again.
+async function afterReplace(from) {
+  await reloadProject();
+  const y = window.scrollY;
+  await showPart(state.part, { keepScroll: true });
+  window.scrollTo(0, y);
+  await runFind(from);
+}
+
+async function replaceOne() {
+  const h = find.hits[find.i];
+  if (!h || fv("fone").disabled) return;
+  fv("fone").disabled = true;
+  try {
+    const r = await post(findUrl("replace"), findBody({ only: [[h.part, h.paragraph, h.start]] }));
+    find.undos.push({ variant: state.variant, texts: r.undo, label: `« ${h.match.slice(0, 20)} », partie ${h.part} §${h.paragraph}` });
+    // the matches ignored later in the same paragraph moved with the new text
+    const delta = (h.replaced ?? "").length - h.match.length;
+    find.ignored = new Set([...find.ignored].map((k) => { const [p, q, s] = k.split(":").map(Number); return p === h.part && q === h.paragraph && s > h.start ? `${p}:${q}:${s + delta}` : k; }));
+    await afterReplace({ part: h.part, paragraph: h.paragraph, start: h.start + (h.replaced ?? "").length });
+    if (find.hits[find.i]) await showHit();
+  } catch (e) { flash(e.message); runFind({ part: h.part, paragraph: h.paragraph, start: h.start }); }
+}
+
+async function replaceAll() {
+  if (!find.sure) { find.sure = true; renderFind(); return; }
+  find.sure = false;
+  fv("fall").disabled = fv("fone").disabled = fv("fundo").disabled = true;
+  fv("fall").textContent = "Remplacement en cours…";
+  try {
+    const skip = [...find.ignored].map((k) => k.split(":").map(Number));
+    const r = await post(findUrl("replace"), findBody({ skip }));
+    if (r.undo.length) find.undos.push({ variant: state.variant, texts: r.undo, label: `${nf.format(r.replaced)} remplacement(s)` });
+    flash(`${nf.format(r.replaced)} remplacement(s) dans ${r.paragraphs} paragraphe(s), ${r.parts} partie(s).`);
+    await afterReplace();
+  } catch (e) { flash(e.message); renderFind(); }
+  fv("fall").disabled = fv("fundo").disabled = false;
+}
+
+async function undoFind() {
+  const undo = find.undos.pop();
+  if (!undo || fv("fundo").disabled) { if (undo) find.undos.push(undo); return; }
+  fv("fundo").disabled = true;
+  try {
+    const r = await post(findUrl("restore"), { variant: undo.variant, texts: undo.texts });
+    flash(`${r.restored} paragraphe(s) remis comme avant.`);
+    const first = undo.texts[0];
+    await afterReplace(first && { part: first.part, paragraph: first.paragraph, start: 0 });
+  } catch (e) { find.undos.push(undo); flash(e.message); }
+  fv("fundo").disabled = false;
+}
+
+// ------------------------------------------------------------------ under a paragraph: correct, paste from a site, ask the model again
+function openTool(k, tool, site) {
+  focusPara(k, { scroll: false });
+  const slot = document.querySelector(`#pp${k} .slot`);
+  document.querySelectorAll("#view .slot").forEach((s) => { if (s !== slot) s.innerHTML = ""; });
+  if (tool === "edit") return editBox(slot, k, state.raws[k - 1] || "", "main");
+  if (tool === "site") {
+    store.set("tr.site", site);
+    pasteBox(slot, k, site);
+    openSite(site, plainOf(state.ens[k - 1]));
+    return;
+  }
+  if (tool === "ia") return aiBox(slot, k);
+}
+
+async function savePara(k, text, origin) {
+  const variant = ensureVariant();
+  const r = await api(partUrl(state.part), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ variant, paragraph: k, text, origin }) });
+  return r;
+}
+
+function editBox(slot, k, raw, origin) {
+  slot.innerHTML = `<textarea>${esc(raw)}</textarea><div class="bar"><button class="btn primary" data-ok>Enregistrer</button><button class="btn" data-no>Annuler</button><span class="small muted">Balises permises : &lt;i&gt; &lt;b&gt; &lt;br/&gt; · ⌘ Entrée pour enregistrer</span><span class="small" data-out role="status"></span></div>`;
+  const ta = slot.querySelector("textarea");
+  const ok = async () => {
+    const wasFlagged = flaggedKs().includes(k);
+    try { await savePara(k, ta.value, origin); await afterFix(k, wasFlagged); }
+    catch (e) { slot.querySelector("[data-out]").textContent = e.message; }
+  };
+  slot.querySelector("[data-no]").onclick = () => (slot.innerHTML = "");
+  slot.querySelector("[data-ok]").onclick = ok;
+  ta.onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ok(); } if (e.key === "Escape") slot.innerHTML = ""; };
+  ta.focus();
+}
+
+// A tab of the browser shows the paragraph on the site; its translation is pasted here. With "enchaîner", pasting
+// saves it and opens the next paragraph not translated yet (or the next one, when this one was already translated).
+function pasteBox(slot, k, site) {
+  const chain = store.get("tr.chain", "1") === "1";
+  slot.innerHTML = `<p class="small muted" style="margin:6px 0">Un onglet ${esc(SITES[site].name)} s'est ouvert dans le navigateur avec ce paragraphe : copiez sa traduction, revenez ici et collez-la (⌘V).</p>
+    <textarea placeholder="Collez ici la traduction de ${esc(SITES[site].name)}"></textarea>
+    <div class="bar"><button class="btn primary" data-ok>Enregistrer</button><button class="btn" data-again>Rouvrir l'onglet</button><button class="btn" data-no>Annuler</button><label class="small"><input type="checkbox" data-chain ${chain ? "checked" : ""}> enchaîner : coller enregistre et ouvre le paragraphe suivant</label><span class="small" data-out role="status"></span></div>`;
+  const ta = slot.querySelector("textarea");
+  const box = slot.querySelector("[data-chain]");
+  box.onchange = () => store.set("tr.chain", box.checked ? "1" : "0");
+  const ok = async () => {
+    if (!ta.value.trim()) return;
+    const wasTodo = state.raws[k - 1] === null, wasFlagged = flaggedKs().includes(k);
+    try { await savePara(k, ta.value, site); } catch (e) { slot.querySelector("[data-out]").textContent = e.message; return; }
+    if (!box.checked) return afterFix(k, wasFlagged);
+    await refreshPart(k);
+    const after = wasTodo ? todoKs().find((x) => x > k) : k + 1 <= state.raws.length ? k + 1 : 0;
+    if (after) return openTool(after, "site", site), document.getElementById("pp" + after)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const other = wasTodo ? nextToTranslate(state.part) : 0;
+    if (other) { await showPart(other); const first = todoKs()[0]; if (first) { openTool(first, "site", site); focusPara(first); } }
+    else flash("Fin de la partie.");
+  };
+  ta.addEventListener("paste", () => { if (box.checked) setTimeout(ok, 0); });
+  ta.onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ok(); } if (e.key === "Escape") slot.innerHTML = ""; };
+  slot.querySelector("[data-ok]").onclick = ok;
+  slot.querySelector("[data-again]").onclick = () => openSite(site, plainOf(state.ens[k - 1]));
+  slot.querySelector("[data-no]").onclick = () => (slot.innerHTML = "");
+  ta.focus();
+}
+
+const CHAT_TOGGLE = (on) => `<label style="grid-column:1/-1"><input type="checkbox" data-chat ${on ? "checked" : ""}> Discuter avec le modèle : il répond, vous lui répondez ; il peut proposer une traduction et des lignes pour le glossaire ou la fiche de style</label>`;
+
+function aiBox(slot, k) {
+  if (store.get("tr.chat", "0") === "1") return chatBox(slot, k);
+  const m = state.models;
+  const options = [...m.models.map((x) => ({ id: x.id, label: x.label })), ...m.local.filter((x) => x.installed).map((x) => ({ id: x.id, label: `${x.label} (local, gratuit)` }))];
+  const saved = store.get("tr.iamodel", "opus");
+  const chosen = options.some((o) => o.id === saved) ? saved : "opus";
+  slot.innerHTML = `<div class="aibox"><div class="grid2">
+      <label>Modèle<select data-model>${options.map((o) => `<option value="${esc(o.id)}" ${o.id === chosen ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>
+      <label data-effortl>Réflexion<select data-effort>${Object.entries(EFFORT_HELP).map(([v, h]) => `<option value="${v}">${v} — ${h}</option>`).join("")}</select></label>
+      <label style="grid-column:1/-1">Consigne pour ce paragraphe (facultatif)<input type="text" data-note maxlength="500" placeholder="ex. plus familier, garder « Belter », tutoyer…"></label>
+      ${CHAT_TOGGLE(false)}
+    </div><p class="small muted" style="margin:6px 0">Le paragraphe part seul, avec les paragraphes voisins déjà traduits, la traduction actuelle et les points signalés. La réponse est une proposition : rien n'est remplacé sans votre accord.</p>
+    <div class="bar"><button class="btn primary" data-send disabled>Envoyer</button><button class="btn" data-no>Annuler</button><span class="small" data-out role="status"></span></div><div data-prop></div></div>`;
+  const q = (s) => slot.querySelector(s);
+  let estimate = null;
+  const body = () => ({ variant: state.variant || "web", model: q("[data-model]").value, effort: q("[data-effort]").value, note: q("[data-note]").value });
+  const refresh = async () => {
+    store.set("tr.iamodel", q("[data-model]").value);
+    q("[data-send]").disabled = true; q("[data-out]").textContent = "Estimation…";
+    q("[data-effortl]").hidden = !m.models.some((x) => x.id === q("[data-model]").value);
+    try {
+      estimate = await post(`${partUrl(state.part)}/paragraph/${k}/estimate`, body());
+      q("[data-send]").textContent = estimate.local ? "Envoyer (gratuit, sur cet ordinateur)" : `Envoyer (≈ ${nf.format(Math.round(estimate.usd * 1000) / 1000)} $)`;
+      q("[data-out]").textContent = estimate.local ? "" : `plafond ${usd(estimate.ceiling)}, facturé sur votre clé d'API`;
+      q("[data-send]").disabled = false;
+    } catch (e) { q("[data-out]").textContent = e.message; }
+  };
+  q("[data-model]").onchange = refresh;
+  q("[data-chat]").onchange = () => { store.set("tr.chat", "1"); chatBox(slot, k); };
+  q("[data-no]").onclick = () => (slot.innerHTML = "");
+  q("[data-send]").onclick = async () => {
+    q("[data-send]").disabled = true; q("[data-out]").textContent = "Traduction en cours…";
+    try {
+      const r = await post(`${partUrl(state.part)}/paragraph/${k}/retranslate`, { ...body(), max_usd: estimate.local ? 0 : estimate.ceiling });
+      q("[data-out]").textContent = r.usd ? `${nf.format(Math.round(r.usd * 1000) / 1000)} $ dépensés` : "";
+      q("[data-prop]").innerHTML = `<div class="proposal"><div class="small muted">Proposition de ${esc(ORIGIN_LABEL("ia:" + r.model))} :</div><div class="ptxt">${safe(r.text)}</div>${r.issues.length ? `<div class="why">⚠ ${r.flags.map((f) => esc(f.what)).join(" · ")}</div>` : `<div class="small" style="color:var(--ok)">Aucun point à vérifier.</div>`}
+        <div class="bar"><button class="btn primary" data-keep>Remplacer par cette proposition</button><button class="btn" data-edit>La retoucher d'abord</button><button class="btn" data-drop>Garder l'actuelle</button></div></div>`;
+      q("[data-keep]").onclick = async () => {
+        const wasFlagged = flaggedKs().includes(k);
+        try { await savePara(k, r.text, "ia:" + r.model); await afterFix(k, wasFlagged); } catch (e) { q("[data-out]").textContent = e.message; }
+      };
+      q("[data-edit]").onclick = () => editBox(slot, k, r.text, "ia:" + r.model);
+      q("[data-drop]").onclick = () => (slot.innerHTML = "");
+    } catch (e) {
+      q("[data-out]").textContent = e.message;
+      const below = e.status === 451 ? claudeModel(q("[data-model]").value)?.fallbacks || [] : [];
+      if (below.length) {
+        q("[data-prop]").innerHTML = `<div class="bar"><span class="small">Essayer avec un autre modèle :</span>${below.map((id, i) => `<button class="btn${i ? "" : " primary"}" data-fb="${esc(id)}">${esc(claudeModel(id).label)}</button>`).join("")}</div>`;
+        q("[data-prop]").querySelectorAll("[data-fb]").forEach((b) => (b.onclick = () => { q("[data-model]").value = b.dataset.fb; q("[data-prop]").innerHTML = ""; refresh(); }));
+      }
+    }
+    q("[data-send]").disabled = false;
+  };
+  refresh();
+}
+
+// A conversation about one paragraph with a Claude model, kept while the page is open. Each answer may carry a new
+// translation and lines for the glossary or the style sheet: each one is applied only on a click.
+state.chats = {};
+function chatBox(slot, k) {
+  const m = state.models;
+  const saved = store.get("tr.iamodel", "opus");
+  const chosen = m.models.some((x) => x.id === saved) ? saved : "opus";
+  const key = `${state.variant}|${state.part}|${k}`;
+  const chat = (state.chats[key] ||= { history: [], view: [] });
+  slot.innerHTML = `<div class="aibox chat"><div class="grid2">
+      <label>Modèle<select data-model>${m.models.map((x) => `<option value="${esc(x.id)}" ${x.id === chosen ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
+      <label>Réflexion<select data-effort>${Object.entries(EFFORT_HELP).map(([v, h]) => `<option value="${v}">${v} — ${h}</option>`).join("")}</select></label>
+      ${CHAT_TOGGLE(true)}
+    </div><p class="small muted" style="margin:6px 0">Le modèle voit le paragraphe, ses voisins, la traduction actuelle, les points signalés, le glossaire et la fiche de style, puis toute la conversation. Chaque réponse est facturée ; rien n'est modifié sans votre clic.</p>
+    <div class="thread" data-thread></div>
+    <label>Votre message<textarea data-msg maxlength="4000" placeholder="ex. Pourquoi le passé simple ici ? Plus familier. Amos tutoie Holden. Faut-il traduire « Roci » ?"></textarea></label>
+    <div class="bar"><button class="btn primary" data-send disabled>Envoyer</button><button class="btn" data-new>Nouvelle conversation</button><button class="btn" data-no>Fermer</button><span class="small" data-out role="status"></span></div><div data-fbbar></div></div>`;
+  const q = (sel) => slot.querySelector(sel);
+  const label = (id) => claudeModel(id)?.label || id;
+  let estimate = null, timer = 0;
+  const messages = () => [...chat.history, { role: "user", content: q("[data-msg]").value.trim() }];
+  const body = () => ({ variant: state.variant || "web", model: q("[data-model]").value, effort: q("[data-effort]").value, messages: messages() });
+
+  const addLine = async (btn, url, payload, done) => {
+    btn.disabled = true;
+    try {
+      const r = await post(`/api/translation/projects/${encodeURIComponent(NAME)}/${url}`, payload);
+      btn.replaceWith(Object.assign(document.createElement("span"), { className: "small", style: "color:var(--ok)", textContent: `✓ ajouté (${r.shared ? "commun à tous les projets" : "propre à ce projet"})` }));
+      done();
+    } catch (e) { btn.disabled = false; btn.title = e.message; btn.textContent = e.message; }
+  };
+  const render = () => {
+    q("[data-thread]").innerHTML = chat.view.map((v, i) => v.me != null
+      ? `<div class="me">${esc(v.me)}</div>`
+      : `<div class="it"><span class="who">${esc(label(v.model))}${v.usd ? ` · ${nf.format(Math.round(v.usd * 1000) / 1000)} $` : ""}</span>${esc(v.reply)}
+        ${v.translation ? `<div class="proposal"><div class="small muted">Traduction proposée :</div><div class="ptxt">${safe(v.translation)}</div>${v.issues.length ? `<div class="why">⚠ ${v.flags.map((f) => esc(f.what)).join(" · ")}</div>` : ""}
+          <div class="bar"><button class="btn primary" data-keep="${i}">Remplacer par cette traduction</button><button class="btn" data-edit="${i}">La retoucher d'abord</button></div></div>` : ""}
+        ${v.glossary.map((g, j) => `<div class="add">Glossaire : <b>${esc(g.en)}</b> ${g.fr ? `→ <b>${esc(g.fr)}</b>` : "(gardé tel quel)"}<button class="btn" data-gl="${i}.${j}">Ajouter au glossaire</button></div>`).join("")}
+        ${v.style.map((d, j) => `<div class="add">Fiche de style : ${esc(d)}<button class="btn" data-st="${i}.${j}">Ajouter à la fiche</button></div>`).join("")}</div>`).join("");
+    const at = (attr) => (b) => { const [i, j] = b.dataset[attr].split(".").map(Number); return [chat.view[i], j]; };
+    q("[data-thread]").querySelectorAll("[data-keep]").forEach((b) => (b.onclick = async () => {
+      const [v] = at("keep")(b), wasFlagged = flaggedKs().includes(k);
+      try { await savePara(k, v.translation, "ia:" + v.model); await afterFix(k, wasFlagged); } catch (e) { q("[data-out]").textContent = e.message; }
+    }));
+    q("[data-thread]").querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { const [v] = at("edit")(b); editBox(slot, k, v.translation, "ia:" + v.model); }));
+    q("[data-thread]").querySelectorAll("[data-gl]").forEach((b) => (b.onclick = () => { const [v, j] = at("gl")(b); addLine(b, "glossary/add", v.glossary[j], glossary); }));
+    q("[data-thread]").querySelectorAll("[data-st]").forEach((b) => (b.onclick = () => { const [v, j] = at("st")(b); addLine(b, "style/add", { line: v.style[j] }, stylesheet); }));
+    q("[data-thread]").scrollTop = q("[data-thread]").scrollHeight;
+  };
+  const refresh = async () => {
+    store.set("tr.iamodel", q("[data-model]").value);
+    estimate = null; q("[data-send]").disabled = true; q("[data-send]").textContent = "Envoyer";
+    if (!q("[data-msg]").value.trim()) { q("[data-out]").textContent = ""; return; }
+    q("[data-out]").textContent = "Estimation…";
+    try {
+      estimate = await post(`${partUrl(state.part)}/paragraph/${k}/chat/estimate`, body());
+      q("[data-send]").textContent = `Envoyer (≈ ${nf.format(Math.round(estimate.usd * 1000) / 1000)} $)`;
+      q("[data-out]").textContent = `plafond ${usd(estimate.ceiling)}, facturé sur votre clé d'API · ⌘⏎ pour envoyer`;
+      q("[data-send]").disabled = false;
+    } catch (e) { q("[data-out]").textContent = e.message; }
+  };
+  const send = async () => {
+    if (!estimate || q("[data-send]").disabled) return;
+    const text = q("[data-msg]").value.trim(), model = q("[data-model]").value;
+    q("[data-send]").disabled = true; q("[data-out]").textContent = `${label(model)} réfléchit…`; q("[data-fbbar]").innerHTML = "";
+    try {
+      const r = await post(`${partUrl(state.part)}/paragraph/${k}/chat`, { ...body(), max_usd: estimate.ceiling });
+      chat.history.push({ role: "user", content: text }, { role: "assistant", content: r.turn });
+      chat.view.push({ me: text }, r);
+      q("[data-msg]").value = ""; q("[data-out]").textContent = ""; estimate = null; q("[data-send]").textContent = "Envoyer";
+      render();
+    } catch (e) {
+      q("[data-out]").textContent = e.message; q("[data-send]").disabled = false;
+      const below = e.status === 451 ? claudeModel(model)?.fallbacks || [] : [];
+      if (below.length) {
+        q("[data-fbbar]").innerHTML = `<div class="bar"><span class="small">Essayer avec un autre modèle :</span>${below.map((id, i) => `<button class="btn${i ? "" : " primary"}" data-fb="${esc(id)}">${esc(label(id))}</button>`).join("")}</div>`;
+        q("[data-fbbar]").querySelectorAll("[data-fb]").forEach((b) => (b.onclick = () => { q("[data-model]").value = b.dataset.fb; q("[data-fbbar]").innerHTML = ""; refresh(); }));
+      }
+    }
+  };
+  q("[data-model]").onchange = refresh;
+  q("[data-effort]").onchange = refresh;
+  q("[data-msg]").oninput = () => { clearTimeout(timer); estimate = null; q("[data-send]").disabled = true; timer = setTimeout(refresh, 500); };
+  q("[data-msg]").onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(); } if (e.key === "Escape") slot.innerHTML = ""; };
+  q("[data-send]").onclick = send;
+  q("[data-chat]").onchange = () => { store.set("tr.chat", "0"); aiBox(slot, k); };
+  q("[data-new]").onclick = () => { chat.history = []; chat.view = []; render(); refresh(); };
+  q("[data-no]").onclick = () => (slot.innerHTML = "");
+  render();
+  q("[data-msg]").focus();
+}
+
+// ------------------------------------------------------------------ estimate, then run
+function runPanel() {
+  const m = state.models;
+  document.getElementById("runpanel").innerHTML = `<h2 style="margin-top:0">Traduire</h2>
+    <div class="grid2">
+      <label>Modèle<select id="model"><optgroup label="Claude — payant, clé Anthropic">${m.models.map((x) => `<option value="${x.id}" ${x.id === "opus" ? "selected" : ""}>${esc(x.label)} (${x.price_in} $ / ${x.price_out} $ par million de tokens)</option>`).join("")}</optgroup><optgroup label="Sur cet ordinateur (Ollama) — gratuit${m.ollama ? "" : " — Ollama n'est pas lancé"}">${m.local.map((x) => `<option value="${esc(x.id)}">${esc(x.label)}${x.installed ? "" : ` — à télécharger (${nf.format(x.size_gb)} Go)`}</option>`).join("")}</optgroup></select></label>
+      <label>Nom de cette version<input type="text" id="variant" value="" placeholder="par défaut : le nom du modèle"></label>
+      <label>Parties (vide = toutes)<input type="text" id="partsel" placeholder="ex. 1-10,15"></label>
+      <label id="effortlabel">Réflexion<select id="effort">${Object.entries(EFFORT_HELP).map(([k, v]) => `<option value="${k}">${k} — ${v}</option>`).join("")}</select></label>
+    </div>
+    <div id="localbox" hidden><p class="localnote" id="localnote"></p><div class="bar" id="pullbar" hidden><button class="btn" id="pull">Télécharger le modèle</button><span class="small" id="pullout" role="status"></span></div><div class="meter" id="pullmeter" hidden><i></i></div></div>
+    <div class="bar"><label><input type="checkbox" id="redo"> refaire les parties déjà traduites (sauf les parties validées ★)</label><label><input type="checkbox" id="memory" checked> utiliser la mémoire de traduction (paragraphes déjà traduits dans d'autres projets)</label></div>
+    <div class="bar"><button class="btn" id="est">Estimer le coût</button><span class="cost" id="estout" role="status"></span></div>
+    <div class="bar" id="confirm" hidden><label id="ceilinglabel">Plafond (dollars) <input type="number" id="ceiling" min="0" step="0.5" style="width:7em"></label><button class="btn primary" id="go">Lancer la traduction</button><span class="small muted" id="ceilinghelp">Le plafond proposé est le double de l'estimation ; la traduction s'arrête avant de le dépasser.</span></div>
+    <div id="jobbox" hidden><div class="meter"><i id="meter"></i></div><div class="small" id="jobtext" role="status"></div><div class="bar"><button class="btn" id="stop">Arrêter après la partie en cours</button></div><div class="bar" id="refusedbar" hidden></div><div class="log" id="joblog"></div></div>`;
+  const plan = () => ({ model: val("model"), variant: val("variant") || null, parts: val("partsel") || null, effort: val("effort"), redo: document.getElementById("redo").checked, memory: document.getElementById("memory").checked });
+  const localOf = (id) => m.local.find((x) => x.id === id);
+  const onModel = () => {
+    const lm = localOf(val("model"));
+    document.getElementById("effortlabel").hidden = !!lm;
+    document.getElementById("localbox").hidden = !lm;
+    document.getElementById("confirm").hidden = true;
+    document.getElementById("estout").textContent = "";
+    if (!lm) return;
+    document.getElementById("localnote").textContent = !m.ollama
+      ? "Ollama n'est pas lancé : ouvrez l'application Ollama, puis rechargez la page."
+      : `${lm.label} : traduction paragraphe par paragraphe sur cet ordinateur, gratuite, plus lente que Claude.` + (lm.glossary ? " Le glossaire, la fiche de style et les références lui sont transmis." : " Ce modèle n'accepte que sa consigne fixe : le glossaire et la fiche de style ne lui sont pas transmis, ils servent seulement aux vérifications.");
+    document.getElementById("pullbar").hidden = !m.ollama || lm.installed;
+  };
+  document.getElementById("model").onchange = onModel;
+  document.getElementById("pull").onclick = async () => {
+    const id = val("model"), out = document.getElementById("pullout"), meter = document.getElementById("pullmeter");
+    try { await post("/api/translation/ollama/pull", { model: id }); } catch (e) { out.textContent = e.message; return; }
+    document.getElementById("pull").disabled = true; meter.hidden = false;
+    const timer = setInterval(async () => {
+      const st = await api("/api/translation/ollama/pull?model=" + encodeURIComponent(id)).catch(() => null);
+      if (!st) return;
+      meter.firstElementChild.style.width = (st.total ? (100 * st.completed) / st.total : 0) + "%";
+      out.textContent = st.error || (st.total ? `${st.status} : ${nf.format(Math.round(st.completed / 1e6))} / ${nf.format(Math.round(st.total / 1e6))} Mo` : st.status);
+      if (!st.running) {
+        clearInterval(timer); document.getElementById("pull").disabled = false;
+        if (!st.error) { state.models = await api("/api/translation/models"); runPanel(); document.getElementById("model").value = id; document.getElementById("model").onchange(); document.getElementById("estout").textContent = "Modèle installé."; }
+      }
+    }, 1500);
+  };
+  document.getElementById("est").onclick = async () => {
+    const out = document.getElementById("estout"); out.textContent = "Calcul…";
+    document.getElementById("confirm").hidden = true;
+    try {
+      const e = await post(`/api/translation/projects/${encodeURIComponent(NAME)}/estimate`, plan());
+      const time = (mn) => (mn < 90 ? `${mn} min` : `${nf.format(Math.round(mn / 6) / 10)} h`);
+      out.innerHTML = !e.todo ? "Tout est déjà traduit pour cette sélection."
+        : e.local ? `${e.todo} partie(s) à traduire : <b>gratuit</b>, environ <b>${time(e.minutes)}</b> sur cet ordinateur (ordre de grandeur ; mémoire : ${nf.format(e.memory)} paragraphes).`
+        : `${e.todo} partie(s) à traduire : environ <b>${usd(e.usd)}</b> (mémoire : ${nf.format(e.memory)} paragraphes). Facturé sur votre clé d'API.`;
+      if (e.todo) {
+        document.getElementById("ceiling").value = e.local ? 0 : e.ceiling;
+        document.getElementById("ceilinglabel").hidden = e.local;
+        document.getElementById("ceilinghelp").hidden = e.local;
+        document.getElementById("confirm").hidden = false;
+      }
+    } catch (err) { out.textContent = err.message; }
+  };
+  document.getElementById("go").onclick = async () => {
+    try {
+      await post(`/api/translation/projects/${encodeURIComponent(NAME)}/run`, { ...plan(), max_usd: +document.getElementById("ceiling").value });
+      document.getElementById("confirm").hidden = true;
+      state.variant = val("variant") || val("model").replace(/^ollama:/, "").replace(/[^\w.-]+/g, "-");
+      watch();
+    } catch (err) { document.getElementById("estout").textContent = err.message; }
+  };
+  document.getElementById("stop").onclick = () => post("/api/translation/job/stop");
+  onModel();
+}
+const val = (id) => document.getElementById(id).value.trim();
+
+function watch() {
+  document.getElementById("jobbox").hidden = false;
+  clearInterval(state.poll);
+  const tick = async () => {
+    const j = await api("/api/translation/job").catch(() => null);
+    if (!j) return;
+    document.getElementById("meter").style.width = (j.total ? (100 * j.done) / j.total : 0) + "%";
+    document.getElementById("jobtext").textContent = `${j.done}/${j.total} parties · ${j.max_usd ? `${usd(j.usd)} sur un plafond de ${usd(j.max_usd)}` : "en local, gratuit"}${j.stopping ? " · arrêt demandé" : ""}${j.error ? " · " + j.error : ""}`;
+    const log = document.getElementById("joblog"); log.textContent = j.log.join("\n"); log.scrollTop = log.scrollHeight;
+    document.getElementById("stop").disabled = !j.running;
+    offerFallback(j);
+    if (!j.running) {
+      clearInterval(state.poll);
+      const p = await api("/api/translation/projects/" + encodeURIComponent(NAME));
+      state.project = p; state.variant = state.variant || j.variant;
+      renderVersions(); renderParts(); showPart(state.part);
+    }
+  };
+  state.poll = setInterval(tick, 2000); tick();
+}
+
+// Parts a model declined (its safety filters): offer to send them to a model below, estimate first as always.
+const claudeModel = (id) => state.models?.models.find((x) => x.id === id);
+function offerFallback(j) {
+  const bar = document.getElementById("refusedbar");
+  const from = claudeModel(j.model);
+  bar.hidden = j.running || !j.refused?.length || !from;
+  if (bar.hidden) return;
+  const list = j.refused.join(",");
+  bar.innerHTML = `<span class="small">⚠ ${j.refused.length > 1 ? `Parties ${j.refused.join(", ")} refusées` : `Partie ${list} refusée`} par ${esc(from.label)}, laissée${j.refused.length > 1 ? "s" : ""} telle${j.refused.length > 1 ? "s" : ""} quelle${j.refused.length > 1 ? "s" : ""}.</span>`
+    + (from.fallbacks.length ? from.fallbacks.map((id, i) => `<button class="btn${i ? "" : " primary"}" data-fb="${esc(id)}">Traduire avec ${esc(claudeModel(id).label)}</button>`).join("") : "");
+  bar.querySelectorAll("[data-fb]").forEach((b) => (b.onclick = () => {
+    const model = document.getElementById("model");
+    model.value = b.dataset.fb; model.onchange();
+    document.getElementById("variant").value = j.variant;  // same version: each part keeps the name of its model
+    document.getElementById("partsel").value = list;
+    document.getElementById("runpanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("est").click();
+  }));
+}
+
+// ------------------------------------------------------------------ export
+function exportPanel() {
+  document.getElementById("exportpanel").innerHTML = `<h2 style="margin-top:0">Fabriquer l'EPUB</h2>
+    <div class="grid2">
+      <label>Présentation<select id="layout"><option value="fr">Français seul</option><option value="interleaved">Bilingue : anglais puis français, paragraphe par paragraphe</option><option value="columns">Bilingue : deux colonnes</option></select></label>
+      <label>Titre (vide = automatique)<input type="text" id="etitle"></label>
+      <label>Dossier de destination (vide = dossier du projet)<input type="text" id="efolder" placeholder="~/Library/CloudStorage/Dropbox/Livres_traductions"></label>
+    </div>
+    <div class="bar"><label><input type="checkbox" id="only"> Export partiel : seulement les parties traduites (peut couper des chapitres ; par défaut, tout le livre est conservé, les passages non traduits restent en anglais)</label><button class="btn primary" id="exp">Écrire l'EPUB</button><button class="btn" id="shelve" title="Écrit l'EPUB puis le range dans la bibliothèque, à côté de l'original et dans la même série">📚 Ajouter à la bibliothèque</button></div>
+    <p class="small" id="expout" role="status"></p>
+    <p class="small muted">Métadonnées écrites : titre (« … — traduction » ou « … — bilingue »), auteurs, traducteurs (les modèles, les sites, vos corrections), langue, et, si l'original est dans la bibliothèque, sa série et son numéro, son année, ses sujets et son résumé ; l'original est cité comme source (son ISBN n'est pas repris : ce n'est pas le même livre).</p>`;
+  const body = () => ({ variant: state.variant, layout: val("layout"), title: val("etitle") || null, folder: val("efolder") || null, only_translated: document.getElementById("only").checked });
+  const summary = (r) => `${r.title} : ${r.parts} parties sur ${r.total_parts}, en ${r.sections} chapitres (les fichiers du livre d'origine)`
+    + (r.with_issues ? `, dont ${r.with_issues} avec des points à vérifier, incluses telles quelles` : "")
+    + (r.unfinished_parts.length ? ` ; paragraphes non traduits laissés en anglais dans les parties ${r.unfinished_parts.join(", ")}` : "")
+    + (r.untranslated_parts.length ? ` ; parties laissées en anglais : ${r.untranslated_parts.join(", ")}` : "")
+    + (r.omitted_parts?.length ? ` ; ATTENTION, export partiel : parties absentes du livre ${r.omitted_parts.join(", ")}` : "")
+    + (r.series ? ` · série « ${r.series} »` : r.original ? "" : " · original absent de la bibliothèque : ni série ni année");
+  const out = document.getElementById("expout");
+  const shelved = async () => {
+    const b = document.getElementById("shelve");
+    if (!b) return;
+    try {
+      const known = await api(`/api/translation/projects/${encodeURIComponent(NAME)}/library`);
+      const here = known[`${state.variant}/${val("layout")}`];
+      b.textContent = here ? "📚 Mettre à jour dans la bibliothèque" : "📚 Ajouter à la bibliothèque";
+      b.title = here ? `Remplace ${here.path}` : "Écrit l'EPUB puis le range dans la bibliothèque, à côté de l'original et dans la même série";
+    } catch { /* no project folder yet */ }
+  };
+  state.shelved = shelved;
+  document.getElementById("layout").addEventListener("change", shelved);
+  shelved();
+  document.getElementById("exp").onclick = async () => {
+    out.textContent = "Écriture…";
+    try { const r = await post(`/api/translation/projects/${encodeURIComponent(NAME)}/export`, body()); out.textContent = `${summary(r)} : ${r.path}`; }
+    catch (e) { out.textContent = e.message; }
+  };
+  document.getElementById("shelve").onclick = async () => {
+    if (!state.variant) { out.textContent = "Choisissez d'abord une version."; return; }
+    out.textContent = "Écriture puis rangement…";
+    try {
+      const r = await post(`/api/translation/projects/${encodeURIComponent(NAME)}/library`, body());
+      const link = r.series_key ? `/serie?k=${encodeURIComponent(r.series_key)}` : `/livres?q=${encodeURIComponent(r.title)}`;
+      out.innerHTML = `${r.updated ? "Mis à jour" : "Ajouté"} dans la bibliothèque — ${esc(summary(r))}<br>${esc(r.path)} · <a href="${link}">${r.series_key ? "voir la série" : "voir le livre"}</a>`;
+      shelved();
+    } catch (e) { out.textContent = e.message; }
+  };
+}
+
+// ------------------------------------------------------------------ glossary
+async function glossary() {
+  const g = await api("/api/translation/glossary?name=" + encodeURIComponent(NAME));
+  document.getElementById("glbody").innerHTML = `<p class="small muted">${g.own ? "Glossaire propre à ce projet." : "Glossaire commun à tous les projets."} (${esc(g.path)})</p><textarea id="gltext" rows="12" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px">${esc(g.text)}</textarea>
+    <div class="bar"><button class="btn" id="glcommon">Enregistrer pour tous les projets</button><button class="btn" id="glown">Enregistrer pour ce projet seulement</button><span class="small" id="glout" role="status"></span></div>`;
+  const save = (name) => async () => {
+    try { await api("/api/translation/glossary", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: document.getElementById("gltext").value, name }) }); document.getElementById("glout").textContent = "Enregistré."; }
+    catch (e) { document.getElementById("glout").textContent = e.message; }
+  };
+  document.getElementById("glcommon").onclick = save(null);
+  document.getElementById("glown").onclick = save(NAME);
+}
+
+// ------------------------------------------------------------------ style sheet
+async function stylesheet() {
+  const st = await api("/api/translation/style?name=" + encodeURIComponent(NAME));
+  document.getElementById("stbody").innerHTML = `<p class="small muted">${st.own ? "Fiche propre à ce projet." : "Fiche commune à tous les projets."} (${esc(st.path)})</p><textarea id="sttext" rows="10" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px">${esc(st.text)}</textarea>
+    <div class="bar"><button class="btn" id="stcommon">Enregistrer pour tous les projets</button><button class="btn" id="stown">Enregistrer pour ce projet seulement</button><span class="small" id="stout" role="status"></span></div>`;
+  const save = (name) => async () => {
+    try {
+      const r = await api("/api/translation/style", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: document.getElementById("sttext").value, name }) });
+      document.getElementById("stout").textContent = `Enregistré : ${r.decisions} décision(s).`;
+    } catch (e) { document.getElementById("stout").textContent = e.message; }
+  };
+  document.getElementById("stcommon").onclick = save(null);
+  document.getElementById("stown").onclick = save(NAME);
+}
+
+renderNav();
+(NAME ? projectView() : listView()).catch((e) => (main.innerHTML = `<h1>Traduction</h1><p class="lede">${esc(e.message)}</p>`));
+</script>
+</body>
+</html>

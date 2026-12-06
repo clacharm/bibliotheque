@@ -1,0 +1,31 @@
+# Filtering rules applied to data/inventory.csv (see src/biblio/filter.py).
+# Copy this file to config.toml (kept out of Git: it lists your own folders) and adapt it.
+# Paths are prefixes; "~" is expanded. `exclude` always wins over `include`.
+
+# Whitelist: empty = keep everything not excluded.
+include = [
+    "~/Library/CloudStorage/GoogleDrive-<compte>/Mon Drive/Livres",
+    "~/Library/Mobile Documents/com~apple~CloudDocs/Livres",
+    "~/Library/Mobile Documents/iCloud~com~apple~iBooks",
+    "~/Documents/Livres",
+    "~/Downloads/Livres",
+]
+
+# Blacklist of directories.
+exclude = [
+    "~/PROJET_INFO",
+    "~/Library/Application Support",
+]
+
+# Regexes on the full path: generated files are never touched or copied.
+exclude_regex = ['/Mes_Livres/(?:.*/)?(?:build|epub|_outils)/']
+
+# Case-insensitive substrings; a file whose name contains one is dropped.
+exclude_name_contains = ["facture", "invoice", "releve", "bulletin", "attestation", "devis"]
+
+# Ignore files smaller than this (bytes). Small PDFs are rarely books; small EPUBs often are.
+min_size_pdf = 300_000
+min_size_other = 30_000
+
+# Extensions kept for the library.
+extensions = [".pdf", ".epub", ".mobi", ".azw3", ".djvu", ".cbz", ".cbr"]

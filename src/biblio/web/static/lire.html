@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecture</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  body > header, #reading-nav { flex: none; }
+  body > #stage { flex: 1; }
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: var(--nav-bg); color: var(--nav-ink); }
+  header a, header button { color: var(--nav-ink); background: rgba(255, 255, 255, 0.1); border: 0; border-radius: var(--radius); padding: 6px 12px; text-decoration: none; cursor: pointer; font: inherit; }
+  header a:hover, header button:hover { background: rgba(255, 255, 255, 0.2); }
+  header .t { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 600 16px var(--serif); }
+  header .t small { font: 13px var(--sans); color: var(--nav-muted); margin-left: 8px; }
+  #reading-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  #reading-nav[hidden] { display: none; }
+  #reading-nav form, #reading-nav label { display: flex; align-items: center; gap: 8px; margin: 0; }
+  #reading-nav input[type=number] { width: 5em; }
+  #reading-nav input[type=range] { flex: 1; min-width: 100px; max-width: 420px; }
+  #reading-nav select { max-width: min(380px, 85vw); }
+  #reading-nav input, #reading-nav select { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 4px; padding: 4px; }
+  #reading-status { font-size: 13px; color: var(--muted); }
+  @media (max-width: 800px) { header { flex-wrap: wrap; gap: 6px; } header .t { flex-basis: 60%; } #epub { padding: 0 32px; } .side { width: 32px; } }
+  #stage { position: relative; min-height: 0; background: var(--ground); display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+  iframe { width: 100%; height: 100%; border: 0; }
+  #viewer { width: 100%; height: 100%; }
+  #epub { padding: 0 56px; height: 100%; }
+  #comic { overflow: auto; text-align: center; background: #111; height: 100%; }
+  #comic img { max-width: 100%; max-height: 100%; }
+  #comic.width img { max-height: none; width: 100%; max-width: 1100px; }
+  #chm { display: grid; grid-template-columns: minmax(200px, 300px) minmax(0, 1fr); height: 100%; min-height: 0; }
+  #toc { overflow: auto; padding: 8px 0; background: var(--card, transparent); border-right: 1px solid var(--line, #8884); font-size: 14px; }
+  #toc a { display: block; padding: 3px 12px; color: inherit; text-decoration: none; line-height: 1.35; }
+  #toc a:hover, #toc a.on { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  #chm iframe { background: #fff; }
+  .side { position: absolute; top: 0; bottom: 0; width: 56px; border: 0; background: none; color: var(--muted); font-size: 28px; cursor: pointer; z-index: 2; }
+  .side:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .embed #back, .embed header a[href^="/editer"], .embed header a[href^="/atelier"] { display: none; }
+  #ai { width: min(640px, 94vw); padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); }
+  #ai::backdrop { background: rgba(0,0,0,.35); }
+  #ai h2 { font: 600 20px var(--serif); margin: 0 0 6px; }
+  #ai .row { display: grid; grid-template-columns: 22px 110px 1fr; gap: 8px; align-items: center; margin: 6px 0; }
+  #ai .row input[type=text], #ai .row input[type=number] { width: 100%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font: inherit; }
+  #ai .cost { margin: 12px 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  #ai .cand { padding: 8px 0; border-top: 1px solid var(--line); display: flex; gap: 12px; justify-content: space-between; align-items: center; }
+  #ai .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  #msg { margin: auto; max-width: 52ch; padding: 24px; text-align: center; }
+  #msg h2 { font: 600 22px var(--serif); }
+</style>
+</head>
+<body>
+<header>
+  <a href="/livres" id="back">← Livres</a>
+  <div class="t" id="title">Lecture</div>
+  <span id="tools"></span>
+</header>
+<script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");</script>
+<nav id="reading-nav" aria-label="Navigation dans le livre" hidden></nav>
+<div id="stage"><div id="msg" class="muted">Chargement…</div></div>
+<dialog id="ai" aria-label="Lecture par l'IA"></dialog>
+<script src="/static/vendor/jszip.min.js"></script>
+<script src="/static/vendor/epub.min.js"></script>
+<script src="/static/app.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get("f");
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: reading still works, only the bookmark is lost */ } },
+};
+const stage = $("#stage"), tools = $("#tools");
+
+// Where the reader stopped is kept by the server: the window's address (its port) and the books' numbers change from one
+// launch to the next, which would lose a place kept by the browser alone. The browser copy is only a fallback.
+const place = { pending: null, timer: null };
+const sendPlace = () => {
+  clearTimeout(place.timer);
+  if (place.pending == null) return;
+  const position = String(place.pending); place.pending = null;
+  fetch(`/api/reading/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ position }), keepalive: true }).catch(() => {});
+};
+const savePlace = (key, value) => { store.set(key, value); place.pending = value; clearTimeout(place.timer); place.timer = setTimeout(sendPlace, 800); };
+const loadPlace = async (key) => {
+  try { const r = await api(`/api/reading/${id}`); if (r.position != null) return r.position; } catch { /* the browser copy below */ }
+  return store.get(key);
+};
+addEventListener("pagehide", sendPlace);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") sendPlace(); });
+
+function message(title, text, extra = "") {
+  stage.innerHTML = `<div id="msg"><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>${extra}</div>`;
+}
+const button = (label, fn) => { const b = document.createElement("button"); b.textContent = label; b.onclick = fn; tools.append(b); return b; };
+
+const readingInput = (e) => e.target?.matches?.("input, select, textarea, button, [contenteditable]");
+
+function readingNavigation(label, max, jump) {
+  const nav = $("#reading-nav"); nav.hidden = false;
+  nav.innerHTML = `<form><label>${esc(label)} <input type="number" min="${label === "Avancement" ? 0 : 1}" ${max ? `max="${max}"` : ""} step="1" required aria-label="${esc(label)}"></label><span>${max ? `/ ${max}${label === "Avancement" ? " %" : ""}` : ""}</span><button class="btn" type="submit">Aller</button></form>
+    ${max ? `<input type="range" min="${label === "Avancement" ? 0 : 1}" max="${max}" step="1" aria-label="${esc(label)} rapide">` : ""}<span id="reading-status" role="status"></span>`;
+  const number = $("input[type=number]", nav), slider = $("input[type=range]", nav), status = $("#reading-status");
+  const go = async (value) => {
+    if (!Number.isInteger(value) || value < +number.min || (max && value > max)) return;
+    try { await jump(value); status.textContent = ""; }
+    catch (e) { status.textContent = `Navigation impossible : ${e.message}`; }
+  };
+  $("form", nav).onsubmit = (e) => { e.preventDefault(); if (number.checkValidity()) go(+number.value); };
+  if (slider) slider.onchange = () => go(+slider.value);
+  return (value) => {
+    if (document.activeElement !== number) number.value = value;
+    if (slider && document.activeElement !== slider) slider.value = value;
+  };
+}
+
+// In a comparison dialog (embed mode) the parent page can turn pages here, and hears when the reader turns one itself.
+const embedded = new URLSearchParams(location.search).has("embed");
+// keys other than the arrows (1-4, d, s...) go to the parent too: the choice screen is driven from the keyboard
+const forwardKey = (e) => { if (embedded && !readingInput(e) && !e.key.startsWith("Arrow")) parent.postMessage({ type: "bib-key", key: e.key }, location.origin); };
+if (embedded) document.addEventListener("keydown", forwardKey);
+const notify = (dir) => { if (embedded) parent.postMessage({ type: "bib-step", dir }, location.origin); };
+
+// A manual kept as one .manuel.zip: its sections are listed, one is shown at a time in the browser's PDF viewer.
+async function readManual() {
+  const { sections } = await api(`/api/manual/${id}/sections`);
+  if (!sections.length) return message("Manuel vide", "Cette archive ne contient aucune section.");
+  const nav = $("#reading-nav"); nav.hidden = false;
+  nav.innerHTML = `<button class="btn" type="button" id="sec-prev" aria-label="Section précédente">‹</button>
+    <label>Section <select id="sec" aria-label="Choisir une section">${sections.map((s) => `<option value="${s.index}">${s.index + 1}. ${esc(s.label)}</option>`).join("")}</select></label>
+    <button class="btn" type="button" id="sec-next" aria-label="Section suivante">›</button>
+    <form id="sec-page"><label>Page <input type="number" min="1" step="1" required aria-label="Page de la section"></label><button class="btn" type="submit">Aller</button></form>
+    <span id="reading-status" role="status">${sections.length} sections</span>`;
+  const select = $("#sec");
+  const show = (n, page) => {
+    n = Math.max(0, Math.min(sections.length - 1, n));
+    select.value = String(n);
+    $("#sec-prev").disabled = n === 0; $("#sec-next").disabled = n === sections.length - 1;
+    stage.innerHTML = `<iframe src="/api/manual/${id}/section/${n}${page ? `#page=${page}` : ""}" title="${esc(sections[n].label)}"></iframe>`;
+    savePlace("pos:" + id, String(n));
+  };
+  select.onchange = () => show(+select.value);
+  $("#sec-prev").onclick = () => show(+select.value - 1);
+  $("#sec-next").onclick = () => show(+select.value + 1);
+  $("#sec-page").onsubmit = (e) => { e.preventDefault(); const p = +$("#sec-page input").value; if (p >= 1) show(+select.value, p); };
+  const asked = new URLSearchParams(location.search).get("s");  // a section chosen in the book sheet
+  const start = Number.parseInt(asked ?? (await loadPlace("pos:" + id)) ?? "0", 10);
+  show(Number.isInteger(start) ? start : 0);
+}
+
+function readPdf() {
+  stage.innerHTML = `<iframe src="/api/file/${id}" title="PDF"></iframe>`;
+  window.gotoPage = (n) => { $("iframe").src = `/api/file/${id}#page=${n}`; };  // the browser's PDF viewer follows #page=
+  readingNavigation("Page", null, window.gotoPage)(1);
+}
+
+async function readEpub(url = `/api/file/${id}`) {
+  stage.innerHTML = `<button class="side" style="left:0" id="prev" aria-label="Page précédente">‹</button><div id="epub"><div id="viewer"></div></div><button class="side" style="right:0" id="next" aria-label="Page suivante">›</button>`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+  const book = ePub(await res.arrayBuffer());
+  const rendition = book.renderTo("viewer", { width: "100%", height: "100%", flow: "paginated", spread: "auto" });
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  rendition.themes.default({ body: { color: dark ? "#e9ecf3" : "#141b2d", "font-family": "Iowan Old Style, Charter, Georgia, serif", "line-height": "1.6" }, p: { "text-align": "justify !important", "hyphens": "auto", "-webkit-hyphens": "auto" } });
+  let size = +store.get("epub-size") || 100;
+  rendition.themes.fontSize(size + "%");
+  const saved = await loadPlace("pos:" + id);
+  try { await rendition.display(saved || undefined); }
+  catch { await rendition.display(); }  // a place in a text that has changed since: start from the beginning
+  rendition.on("relocated", (loc) => savePlace("pos:" + id, loc.start.cfi));
+  const turn = (dir, quiet) => { (dir > 0 ? rendition.next() : rendition.prev()); if (!quiet) notify(dir); };
+  window.pageStep = (dir) => turn(dir, true);
+  $("#next").onclick = () => turn(1, true); $("#prev").onclick = () => turn(-1, true);  // this reader's own arrows: this reader only
+  document.addEventListener("keydown", (e) => { if (readingInput(e)) return; if (e.key === "ArrowRight") turn(1); if (e.key === "ArrowLeft") turn(-1); });
+  rendition.on("keyup", (e) => { if (e.key === "ArrowRight") turn(1); if (e.key === "ArrowLeft") turn(-1); });
+  rendition.on("keydown", forwardKey);
+  const zoom = (d) => { size = Math.min(220, Math.max(70, size + d)); store.set("epub-size", size); rendition.themes.fontSize(size + "%"); };
+  button("A−", () => zoom(-10)); button("A+", () => zoom(10));
+  // Text locations stay stable when the window or font size changes; they are not printed page numbers.
+  const nav = $("#reading-nav"); nav.hidden = false;
+  nav.innerHTML = `<span id="reading-status" role="status">Préparation de la navigation…</span>`;
+  try {
+    const navigation = await book.loaded.navigation;
+    const chapters = document.createElement("select"); chapters.setAttribute("aria-label", "Choisir un chapitre");
+    chapters.innerHTML = `<option value="">Aller à un chapitre…</option>`;
+    const add = (items, level = 0) => items.forEach((item) => {
+      if (item.href) { const option = document.createElement("option"); option.value = item.href; option.textContent = "　".repeat(level) + item.label.trim(); chapters.append(option); }
+      add(item.subitems || [], level + 1);
+    });
+    add(navigation.toc);
+    if (chapters.options.length === 1) add(book.spine.spineItems.filter((item) => item.linear !== "no").map((item, i) => ({ href: item.href, label: `Partie ${i + 1} — ${item.href.split("/").pop()}` })));
+    chapters.onchange = async () => {
+      if (!chapters.value) return;
+      try { await rendition.display(chapters.value); }
+      catch (e) { $("#reading-status").textContent = `Chapitre inaccessible : ${e.message}`; }
+    };
+    nav.prepend(chapters);
+    await book.locations.generate(1200);
+    const update = readingNavigation("Avancement", 100, (percent) => rendition.display(book.locations.cfiFromPercentage(percent / 100)));
+    nav.prepend(chapters);
+    $("input[type=number]", nav).title = "Pourcentage du texte ; la pagination dépend de la taille de la fenêtre et des caractères.";
+    const position = (loc) => {
+      const percent = book.locations.percentageFromCfi(loc.start.cfi);
+      update(Math.round(Math.max(0, percent) * 100));
+      const index = [...chapters.options].findIndex((option) => option.value && book.spine.get(option.value)?.index === loc.start.index);
+      chapters.selectedIndex = Math.max(0, index);
+    };
+    rendition.on("relocated", position);
+    position(rendition.currentLocation());
+  } catch (e) { $("#reading-status").textContent = `Navigation rapide indisponible : ${e.message}`; }
+}
+
+async function readComic(base = "/api/comic") {
+  const meta = await api(`${base}/${id}/pages`);
+  let n = Math.min(meta.count - 1, Math.max(0, +(await loadPlace("page:" + id)) || 0));
+  let rtl = store.get("rtl:" + id) === "1", fit = store.get("fit") || "height";
+  stage.innerHTML = `<button class="side" style="left:0;color:#ccc" id="left" aria-label="Page de gauche">‹</button><div id="comic"><img alt="" id="img"></div><button class="side" style="right:0;color:#ccc" id="right" aria-label="Page de droite">›</button>`;
+  const show = () => {
+    savePlace("page:" + id, n);
+    $("#img").src = `${base}/${id}/page/${n}`;
+    $("#comic").className = fit; $("#comic").scrollTop = 0;
+    pager.textContent = `${n + 1} / ${meta.count}`;
+    updatePage(n + 1);
+    if (n + 1 < meta.count) new Image().src = `${base}/${id}/page/${n + 1}`;  // preload the next page
+  };
+  const go = (d) => { n = Math.min(meta.count - 1, Math.max(0, n + d)); show(); };
+  const fwd = () => go(rtl ? -1 : 1), back = () => go(rtl ? 1 : -1);
+  $("#right").onclick = () => (rtl ? back() : fwd()); $("#left").onclick = () => (rtl ? fwd() : back());  // own arrows: this reader only
+  window.pageStep = (d) => (d > 0 ? fwd() : back());
+  window.gotoPage = (page) => { n = Math.min(meta.count - 1, Math.max(0, page - 1)); show(); };
+  const updatePage = readingNavigation("Page", meta.count, window.gotoPage);
+  document.addEventListener("keydown", (e) => {
+    if (readingInput(e)) return;
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (d) { $(d > 0 ? "#right" : "#left").click(); notify(d); }  // the keyboard arrows turn every reader of the page
+  });
+  const pager = document.createElement("span"); tools.append(pager);
+  button("Largeur / hauteur", () => { fit = fit === "width" ? "height" : "width"; store.set("fit", fit); show(); });
+  if (base === "/api/comic") {  // reading direction only makes sense for comics
+    const dir = button(rtl ? "Sens : droite à gauche" : "Sens : gauche à droite", () => {
+      rtl = !rtl; store.set("rtl:" + id, rtl ? "1" : "0"); dir.textContent = rtl ? "Sens : droite à gauche" : "Sens : gauche à droite";
+    });
+  }
+  show();
+}
+
+async function readChm() {
+  const { items, start } = await api(`/api/chm/${id}/toc`);
+  if (!start) return message("Livre vide", "Ce CHM ne contient aucune page lisible.");
+  const url = (path) => `/api/chm/${id}/site/` + path.split("/").map(encodeURIComponent).join("/");
+  stage.innerHTML = `<div id="chm"><nav id="toc" aria-label="Table des matières"></nav><iframe sandbox title="Livre CHM"></iframe></div>`;
+  const frame = $("iframe"), toc = $("#toc");
+  const open = (path) => { frame.src = url(path); savePlace("chm:" + id, path); toc.querySelectorAll("a").forEach((a) => a.classList.toggle("on", a.dataset.path === path)); };
+  toc.innerHTML = items.filter((i) => i.path).map((i) => `<a href="#" data-path="${esc(i.path)}" style="padding-left:${12 + i.level * 14}px">${esc(i.title)}</a>`).join("")
+    || `<p class="muted" style="padding:12px">Pas de table des matières dans ce livre.</p>`;
+  toc.onclick = (e) => { const a = e.target.closest("a[data-path]"); if (a) { e.preventDefault(); open(a.dataset.path); } };
+  open((await loadPlace("chm:" + id)) || start);
+}
+
+
+// ---- Read the title page with the AI (Haiku): cost announced first, nothing written without a click ----
+const usd = (v) => v.toLocaleString("fr-FR", { minimumFractionDigits: 4, maximumFractionDigits: 4 }) + " $";
+const AI_FIELDS = [["title", "Titre"], ["author", "Auteur(s)"], ["publisher", "Éditeur"], ["year", "Année"], ["isbn", "ISBN"],
+  ["language", "Langue"], ["series", "Série"], ["volume", "Tome"]];
+const ai = { file: null, max: 0, timer: null };
+
+function aiPages() {
+  if (ai.file.ext !== ".pdf") return [];
+  const a = Math.max(1, +$("#ai-from").value || 1), b = Math.min(a + 3, Math.max(a, +$("#ai-to").value || a));
+  return Array.from({ length: b - a + 1 }, (_, i) => a + i);
+}
+async function aiEstimate() {
+  const box = $("#ai-cost"), go = $("#ai-go");
+  go.disabled = true; box.textContent = "Calcul du coût…";
+  try {
+    const r = await post("/api/ai/page/estimate", { file_id: +id, pages: aiPages() });
+    ai.max = r.cost.usd;
+    const imgs = r.pages.filter((p) => p.kind === "image").length, txt = r.pages.length - imgs;
+    const what = [txt && `${txt} page${txt > 1 ? "s" : ""} en texte`, imgs && `${imgs} page${imgs > 1 ? "s" : ""} en image (scan)`].filter(Boolean).join(", ");
+    box.innerHTML = `Coût estimé : <b>≈ ${usd(r.cost.usd)}</b> <span class="small muted">(${what}, modèle Haiku)</span>`;
+    go.textContent = `Envoyer à l'IA pour ≈ ${usd(r.cost.usd)}`;
+    go.disabled = !r.key_set;
+    if (!r.key_set) box.innerHTML += `<br><span class="warn">Aucune clé Anthropic : ajoutez-la dans <a href="/reglages">Réglages</a>.</span>`;
+  } catch (e) { box.textContent = e.message; }
+}
+function aiStart() {
+  const pdf = ai.file.ext === ".pdf";
+  $("#ai").innerHTML = `<h2>Lire la page de titre avec l'IA</h2>
+    <p class="small muted">Les pages choisies sont envoyées à Anthropic. Rien n'est modifié dans votre bibliothèque sans votre accord.</p>
+    ${pdf ? `<p>Pages à lire : <input id="ai-from" type="number" min="1" value="1" style="width:70px"> à <input id="ai-to" type="number" min="1" value="2" style="width:70px"> <span class="small muted">(4 au plus ; page de titre, page de copyright)</span></p>`
+          : `<p class="small muted">Le début du livre (page de titre et de copyright) sera lu.</p>`}
+    <div class="cost" id="ai-cost" role="status"></div>
+    <div class="acts"><button class="btn primary" id="ai-go" disabled>Envoyer</button><button class="btn" id="ai-close">Fermer</button></div>`;
+  $("#ai-go").onclick = aiRun; $("#ai-close").onclick = () => $("#ai").close();
+  if (pdf) ["#ai-from", "#ai-to"].forEach((s) => $(s).addEventListener("input", () => { clearTimeout(ai.timer); ai.timer = setTimeout(aiEstimate, 350); }));
+  aiEstimate();
+}
+async function aiRun() {
+  const go = $("#ai-go"); go.disabled = true; go.textContent = "Lecture en cours…";
+  try {
+    const r = await post("/api/ai/page", { file_id: +id, pages: aiPages(), max_usd: ai.max });
+    aiResult(r);
+  } catch (e) { $("#ai-cost").innerHTML = `<span class="warn">${esc(e.message)}</span>`; go.disabled = false; go.textContent = "Réessayer"; }
+}
+function aiResult(r) {
+  const f = { ...r.fields, author: (r.fields.authors || []).join("; ") };
+  const rows = AI_FIELDS.map(([k, label]) => `<div class="row"><input type="checkbox" data-k="${k}" ${f[k] ? "checked" : ""} aria-label="Appliquer ${label}"><label for="ai-${k}">${label}</label><input type="text" id="ai-${k}" value="${esc(f[k] || "")}"></div>`).join("");
+  $("#ai").innerHTML = `<h2>Ce que l'IA a lu</h2>
+    ${f.readable ? "" : `<p class="warn">Ces pages ne ressemblent pas à une page de titre : vérifiez avant d'appliquer.</p>`}
+    ${rows}
+    <div class="cost" role="status">Coût réel : <b>${usd(r.cost.usd)}</b> <span class="small muted">(${r.cost.input_tokens} jetons envoyés, ${r.cost.output_tokens} reçus)</span></div>
+    <div class="acts"><button class="btn primary" id="ai-apply">Appliquer à la fiche</button>
+      <button class="btn" id="ai-search" title="Gratuit : Open Library, BnF, Google Books">Chercher dans les catalogues</button>
+      <button class="btn" id="ai-close">Fermer</button></div>
+    <div id="ai-out" role="status"></div>`;
+  $("#ai-close").onclick = () => $("#ai").close();
+  $("#ai-apply").onclick = aiApply; $("#ai-search").onclick = aiSearch;
+}
+const aiValues = () => Object.fromEntries(AI_FIELDS.map(([k]) => [k, $("#ai-" + k).value.trim()]));
+async function patchWork(body) {
+  return api(`/api/works/${ai.file.work_id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+async function aiApply() {
+  const v = aiValues(), on = (k) => $(`#ai [data-k="${k}"]`).checked && v[k];
+  const body = {};
+  if (on("title")) body.title = v.title;
+  if (on("author")) body.author = v.author;
+  if (on("publisher")) body.publisher = v.publisher;
+  if (on("year") && /^\d{4}$/.test(v.year)) body.year = +v.year;
+  if (on("isbn")) body.isbn = v.isbn.replace(/[^0-9Xx]/g, "");
+  if (on("language")) body.language = v.language.toLowerCase();
+  if (on("series")) { body.series = v.series; if (/^\d+([.,]\d)?$/.test(v.volume)) body.series_index = +v.volume.replace(",", "."); }
+  if (!Object.keys(body).length) return ($("#ai-out").textContent = "Rien de coché à appliquer.");
+  try { const r = await patchWork(body); $("#ai-out").innerHTML = `<p class="ok">Fiche mise à jour : ${esc(r.updated.join(", "))}.</p>`; }
+  catch (e) { $("#ai-out").innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+}
+async function aiSearch() {
+  const v = aiValues(), out = $("#ai-out"); out.textContent = "Recherche dans les catalogues…";
+  try {
+    const r = await post(`/api/works/${ai.file.work_id}/lookup`, { title: v.title || null, author: v.author.split(";")[0] || null, isbn: v.isbn || null, kind: "book" });
+    window._aiCands = r.candidates;
+    out.innerHTML = r.candidates.length
+      ? r.candidates.map((c, i) => `<div class="cand"><div><b>${esc(c.title)}</b><div class="small muted">${esc((c.authors || []).join(", "))}${c.year ? ", " + c.year : ""}${c.publisher ? ", " + esc(c.publisher) : ""}${c.isbn ? ", ISBN " + esc(c.isbn) : ""}</div></div><button class="btn" data-use="${i}">Utiliser</button></div>`).join("")
+      : `<p class="muted">Rien de convaincant dans les catalogues.</p>`;
+    $$("[data-use]", out).forEach((b) => (b.onclick = async () => {
+      const c = window._aiCands[+b.dataset.use], body = { title: c.title, author: (c.authors || []).join("; ") || undefined, year: c.year || undefined, publisher: c.publisher || undefined, isbn: c.isbn || undefined, language: c.language || undefined, summary: c.summary || undefined };
+      Object.keys(body).forEach((k) => body[k] === undefined && delete body[k]);
+      try { await patchWork(body); b.textContent = "Appliqué"; b.disabled = true; } catch (e) { b.textContent = e.message; }
+    }));
+  } catch (e) { out.innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+}
+function addAiButton(file) {
+  if (embedded || ![".pdf", ".epub"].includes(file.ext)) return;
+  ai.file = file;
+  button("IA : lire la page de titre", () => { $("#ai").showModal(); aiStart(); }).title = "Envoie la page de titre à l'IA pour remplir la fiche (coût affiché avant)";
+}
+
+(async () => {
+  if (!id) return message("Aucun livre choisi", "Ouvrez un livre depuis la liste.");
+  try {
+    const f = await api(`/api/file/${id}/info`);
+    $("#title").innerHTML = `${esc(f.title)}${f.part ? ` <small>${esc(f.part)}</small>` : ""}<small>${esc(f.author || "")}</small>`;
+    document.title = f.title;
+    addAiButton(f);
+    $("#back").href = "/livres";
+    $("#back").onclick = (e) => { e.preventDefault(); appGoBack("/livres"); };
+    if (f.ext === ".pdf") return readPdf();
+    if (f.ext === ".manuel.zip") return await readManual();
+    if (f.ext === ".epub") {
+      const fix = document.createElement("a"); fix.href = "/editer?f=" + id; fix.textContent = "Corriger le texte";
+      fix.title = "Repérer et corriger les mots mal reconnus par l'OCR"; $("header").insertBefore(fix, tools);
+      const shop = document.createElement("a"); shop.href = "/atelier?f=" + id; shop.textContent = "Atelier EPUB";
+      shop.title = "Nettoyer le texte, chercher/remplacer, retoucher le HTML et le CSS"; $("header").insertBefore(shop, tools);
+      return await readEpub();
+    }
+    if (f.ext === ".mobi" || f.ext === ".azw3") {
+      message("Préparation du livre…", "Conversion en EPUB pour la lecture (première ouverture seulement).");
+      return await readEpub(`/api/file/${id}/epub`);
+    }
+    if (f.ext === ".cbz" || f.ext === ".cbr") return await readComic();
+    if (f.ext === ".djvu") {
+      message("Ouverture du livre…", "Les pages sont dessinées au fur et à mesure.");
+      return await readComic("/api/djvu");
+    }
+    if (f.ext === ".chm") {
+      message("Ouverture du livre…", "Le livre est décompressé (première ouverture seulement).");
+      return await readChm();
+    }
+    message("Format pas encore lisible ici", `Les fichiers ${f.ext.slice(1).toUpperCase()} s'ouvrent pour l'instant avec une application du Mac.`,
+      `<p><button class="btn primary" onclick="openFile(${id})">Ouvrir avec l'application du Mac</button></p>`);
+  } catch (e) {
+    message("Lecture impossible", e.message, `<p><button class="btn primary" onclick="location.reload()">Réessayer</button></p>`);
+    console.error(e);
+  }
+})();
+</script>
+</body>
+</html>

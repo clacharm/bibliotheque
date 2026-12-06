@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classer</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .author-row { grid-template-columns: minmax(150px, 1.1fr) 44px minmax(0, 2fr) minmax(200px, 1fr) auto; }
+  .sample { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hint { color: var(--ok); font-size: 12.5px; }
+  .pick-row { grid-template-columns: 22px minmax(0, 1fr) auto; cursor: pointer; }
+  @media (max-width: 820px) { .author-row { grid-template-columns: 1fr 1fr; } .sample { display: none; } }
+</style>
+</head>
+<body data-page="classement">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Classer</h1>
+    <p><button class="btn" id="ai-classify" title="L'IA propose une catégorie pour les livres non classés. Le coût est annoncé avant l'envoi ; vous validez dans « Suggestions IA ».">IA : proposer des catégories…</button></p>
+    <p class="lede" id="sum">Chaque choix est enregistré tout de suite. Aucun fichier n'est déplacé à cette étape.</p>
+    <div class="tabs" role="group" aria-label="Type de classement">
+      <button id="tab-authors" aria-pressed="true">Genre des romans, par auteur</button>
+      <button id="tab-unsorted" aria-pressed="false">Livres non classés</button>
+    </div>
+
+    <section id="authors">
+      <div class="bar">
+        <input id="aq" class="grow" type="search" placeholder="Filtrer les auteurs" aria-label="Filtrer les auteurs">
+        <button id="accept-all" class="btn">Accepter les suggestions affichées</button>
+        <span class="small muted num" id="acount"></span>
+      </div>
+      <div id="alist"></div>
+      <p><button class="btn" id="amore" hidden>Auteurs suivants</button></p>
+    </section>
+
+    <section id="unsorted" hidden>
+      <div class="bar">
+        <input id="uq" class="grow" type="search" placeholder="Filtrer par titre" aria-label="Filtrer par titre">
+        <select id="ubulk" aria-label="Catégorie de destination"></select>
+        <button id="uapply" class="btn primary">Placer la sélection</button>
+        <span class="small muted num" id="ucount"></span>
+      </div>
+      <div id="ulist"></div>
+    </section>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>document.addEventListener("DOMContentLoaded", () => { $("#ai-classify").onclick = () => openAiDialog({ scope: "unsorted", feature: "classify" }); });</script>
+<script>
+let targets = [], aoff = 0;
+const options = (sel) => `<option value="">Choisir un genre</option>` +
+  targets.map((t) => `<option ${t === sel ? "selected" : ""} value="${esc(t)}">${esc(crumb(t))}</option>`).join("");
+
+async function refreshSummary() {
+  const s = await api("/api/classify/summary");
+  $("#sum").textContent = `${nf.format(s.genre_undefined)} romans sans genre, ${nf.format(s.unsorted)} livres non classés. Chaque choix est enregistré tout de suite ; aucun fichier n'est déplacé à cette étape.`;
+  setCount("classement", s.genre_undefined + s.unsorted);
+}
+
+async function loadAuthors(append = false) {
+  if (!append) { aoff = 0; $("#alist").innerHTML = ""; }
+  const d = await api(`/api/classify/authors?q=${encodeURIComponent($("#aq").value)}&offset=${aoff}&limit=100`);
+  $("#alist").insertAdjacentHTML("beforeend", d.items.map((a) => `
+    <div class="row author-row" data-key="${esc(a.author_key)}">
+      <div><strong>${esc(a.author)}</strong>${a.suggestion ? `<div class="hint">Suggestion : ${esc(crumb(a.suggestion))}</div>` : ""}</div>
+      <div class="muted num">${a.n}</div>
+      <div class="muted small sample" title="${esc(a.sample)}">${esc(a.sample)}</div>
+      <select aria-label="Genre pour ${esc(a.author)}">${options(a.suggestion)}</select>
+      <button class="btn apply">Appliquer</button>
+    </div>`).join(""));
+  aoff += d.items.length;
+  $("#acount").textContent = d.total ? `${nf.format(d.total)} auteurs à placer` : "Tous les auteurs sont placés.";
+  $("#amore").hidden = aoff >= d.total;
+}
+
+async function applyRow(row) {
+  const category = $("select", row).value;
+  if (!category) return;
+  await post("/api/classify/assign", { author_key: row.dataset.key, category });
+  row.classList.add("done"); $("button", row).disabled = true;
+  refreshSummary();
+}
+$("#alist").addEventListener("click", (e) => { const b = e.target.closest(".apply"); if (b) applyRow(b.closest(".row")); });
+$("#accept-all").addEventListener("click", async () => {
+  for (const row of $$("#alist .row:not(.done)")) if ($("select", row).value) await applyRow(row);
+});
+$("#amore").addEventListener("click", () => loadAuthors(true));
+let t1; $("#aq").addEventListener("input", () => { clearTimeout(t1); t1 = setTimeout(() => loadAuthors(), 250); });
+
+async function loadUnsorted() {
+  const d = await api(`/api/search?category=_A-classer&q=${encodeURIComponent($("#uq").value)}&limit=200`);
+  $("#ucount").textContent = d.total ? `${nf.format(d.total)} livres, 200 affichés` : "";
+  $("#ulist").innerHTML = d.total ? d.items.map((w) => `
+    <label class="row pick-row"><input type="checkbox" value="${w.id}">
+      <span>${esc(w.title)}</span><span class="muted small">${esc(w.files.map((f) => f.ext.slice(1)).join(", "))}</span></label>`).join("")
+    : `<p class="empty">Plus aucun livre à classer.</p>`;
+}
+$("#uapply").addEventListener("click", async () => {
+  const ids = $$("#ulist input:checked").map((i) => +i.value);
+  const category = $("#ubulk").value;
+  if (!ids.length || !category) return;
+  await post("/api/classify/assign", { work_ids: ids, category });
+  refreshSummary(); loadUnsorted();
+});
+let t2; $("#uq").addEventListener("input", () => { clearTimeout(t2); t2 = setTimeout(loadUnsorted, 250); });
+
+function show(tab) {
+  $("#authors").hidden = tab !== "authors"; $("#unsorted").hidden = tab !== "unsorted";
+  $("#tab-authors").setAttribute("aria-pressed", tab === "authors"); $("#tab-unsorted").setAttribute("aria-pressed", tab === "unsorted");
+  if (tab === "unsorted") loadUnsorted();
+}
+$("#tab-authors").onclick = () => show("authors"); $("#tab-unsorted").onclick = () => show("unsorted");
+
+(async () => {
+  targets = await api("/api/classify/targets");
+  $("#ubulk").innerHTML = options("");
+  await refreshSummary(); await loadAuthors();
+})();
+</script>
+</body>
+</html>

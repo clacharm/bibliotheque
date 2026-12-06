@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Fenêtre principale : aucune API Tauri exposée au JS (la GUI parle au backend en HTTP).",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

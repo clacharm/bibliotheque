@@ -1,0 +1,1056 @@
+{
+ "head": {
+  "vars": [
+   "work",
+   "titleFr",
+   "titleEn",
+   "year",
+   "series",
+   "seriesFr",
+   "seriesEn",
+   "ord",
+   "types",
+   "langs"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3116252"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q16640092"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Mindstar"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Mindstar Rising"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1993"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Greg Mandel"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Greg Mandel"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "1"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7979"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3201692"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1060457"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Alchimiste du Neutronium"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Neutronium Alchemist"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1997"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Aube de la nuit"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Night's Dawn Trilogy"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "2"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3222317"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1060457"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Le Dieu nu"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Naked God"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1999"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Aube de la nuit"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Night's Dawn Trilogy"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "3"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3335725"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q16640092"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Nano"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Nano Flower"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1995"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Greg Mandel"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Greg Mandel"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "3"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3412966"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q16640092"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Quantum"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "A Quantum Murder"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1994"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Greg Mandel"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Greg Mandel"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "2"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3453308"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1060457"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Rupture dans le réel"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Reality Dysfunction"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1996"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Aube de la nuit"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Night's Dawn Trilogy"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "1"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3557786"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3213315"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Vide en évolution"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Evolutionary Void"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2010"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "La Trilogie du Vide"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Void Trilogy"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "3"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3557788"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3213315"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Vide qui songe"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Dreaming Void"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2007"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "La Trilogie du Vide"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Void Trilogy"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "1"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3557789"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3213315"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Vide temporel"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Temporal Void"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2008"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "La Trilogie du Vide"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Void Trilogy"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "2"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q4659383"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1060457"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "A Second Chance at Eden"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1998"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Aube de la nuit"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Night's Dawn Trilogy"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18289391"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3212670"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Étoile de Pandore"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Pandora's Star"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2004"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "La Saga du Commonwealth"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Commonwealth Saga"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "1"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7979"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18289389"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3212670"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Judas déchaîné /  Judas démasqué"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Judas Unchained"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2005"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "La Saga du Commonwealth"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Commonwealth Saga"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "2"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7979"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q18389116"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q30739945"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Abîme au-delà des rêves"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Abyss Beyond Dreams"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2014"
+    },
+    "seriesFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Les Naufragés du Commonwealth"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Chronicle of the Fallers"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "1"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7979"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q113687631"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q110797206"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Neutroniový alchymista: Část 2., Střet"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2004"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Trifid"
+    },
+    "ord": {
+     "type": "literal",
+     "value": "45"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q3331189"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q9056"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q113687631"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q113687246"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Neutroniový alchymista: Část 2., Střet"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2004"
+    },
+    "seriesEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Úsvit noci"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q3331189"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q9056"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1060457"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "L'Aube de la nuit"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Night's Dawn Trilogy"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q13593966,http://www.wikidata.org/entity/Q1667921"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3038780"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Dragon déchu"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Fallen Dragon"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2001"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3212670"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "La Saga du Commonwealth"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Commonwealth Saga"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2004"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1667921,http://www.wikidata.org/entity/Q277759"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q5599637"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "La Grande Route du Nord"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Great North Road"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2012"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q16638840"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Genèse"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1996"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7979"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q20724576"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Expansion"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Expansion"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1996"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7979"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q21030904"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Émergence"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Reality Dysfunction 1: Emergence (Night's Dawn 1)"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "1996"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7979"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q71065611"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sonnie's Edge"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q88799320"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Fallen Dragon"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2002"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q3331189"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q88799729"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Dragon déchu"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2003"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q3331189"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q150"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q122007885"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2017"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q3331189"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q9056"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q126720176"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Evolutionary Void"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2010"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q3331189"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q133100471"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Le Chaton éternel"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Forever Kitten"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2005"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q134529090"
+    },
+    "titleFr": {
+     "xml:lang": "fr",
+     "type": "literal",
+     "value": "Manhattan à l'envers"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Manhattan in Reverse"
+    },
+    "year": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2011"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   },
+   {
+    "work": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q140124357"
+    },
+    "titleEn": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Deathday"
+    },
+    "types": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q7725634"
+    },
+    "langs": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q1860"
+    }
+   }
+  ]
+ }
+}

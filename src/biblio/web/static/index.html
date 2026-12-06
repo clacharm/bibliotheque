@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tous les livres</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body data-page="livres">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <div class="head">
+      <h1 id="title">Tous les livres</h1>
+      <p class="lede num" id="stats">&nbsp;</p>
+    </div>
+    <div class="bar">
+      <div class="searchbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Titre, auteur, sujet, mot du résumé" autofocus aria-label="Rechercher">
+      </div>
+      <div class="tabs" id="ext" role="group" aria-label="Format">
+        <button aria-pressed="true" data-ext="">Tous</button><button aria-pressed="false" data-ext="epub">EPUB</button>
+        <button aria-pressed="false" data-ext="pdf">PDF</button><button aria-pressed="false" data-ext="mobi">MOBI</button>
+      </div>
+    </div>
+    <div class="bar" style="margin-top:0">
+      <label class="small muted">Trier par
+        <select id="sort"><option value="">Pertinence</option><option value="title">Titre</option><option value="author">Auteur</option><option value="year">Année (récents d'abord)</option></select></label>
+      <label class="small muted">Mot-clé
+        <input id="kw" type="search" placeholder="un sujet de la fiche" style="width:200px"></label>
+    </div>
+    <div class="bar" style="margin-top:0">
+      <div class="tabs" id="poss" role="group" aria-label="Possession">
+        <button aria-pressed="true" data-p="">Tous</button><button aria-pressed="false" data-p="papier">Papier</button>
+        <button aria-pressed="false" data-p="numerique">Numérique</button><button aria-pressed="false" data-p="souhaite">Souhaités</button><button aria-pressed="false" data-p="retravailler">À retravailler</button></div>
+      <button class="btn" id="add-paper">Ajouter un livre papier</button>
+      <span id="wish-export" class="small" hidden>Exporter la liste : <a href="/api/paper/wishlist?format=csv">tableur (csv)</a> · <a href="/api/paper/wishlist?format=txt">texte</a> · <a href="/api/paper/wishlist?format=md">markdown</a></span>
+    </div>
+    <div class="chips" id="shelves" aria-label="Rayons"></div>
+    <div class="chips" id="subshelves" aria-label="Sous-rayons"></div>
+    <div class="small muted" id="count" role="status"></div>
+    <div class="grid" id="results"></div>
+    <div id="sentinel"></div>
+  </main>
+</div>
+<aside id="detail" hidden aria-label="Fiche du livre"></aside>
+<dialog id="paper-dlg" style="border:1px solid var(--line);border-radius:var(--radius);background:var(--paper);color:var(--ink);padding:18px 20px;width:min(520px,94vw)">
+  <form id="paper-form" class="form" method="dialog" autocomplete="off">
+    <h2 style="font:600 20px var(--serif);margin:0 0 8px">Ajouter un livre papier</h2>
+    <label>Titre<input type="text" id="pp-title" required></label>
+    <label>Auteur(s) — séparés par ;<input type="text" id="pp-author"></label>
+    <div id="pp-matches" class="small"></div>
+    <div class="pair"><label>Série (facultatif)<input type="text" id="pp-series"></label><label>N° dans la série<input type="number" min="0" id="pp-index"></label></div>
+    <div class="pair"><label>Année<input type="text" id="pp-year"></label><label>Emplacement<input type="text" id="pp-location" placeholder="salon, cave, prêté à…"></label></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="pp-wish" style="width:auto"> Je ne l'ai pas encore : l'ajouter à ma liste de souhaits</label>
+    <div class="sticky-actions"><button class="btn primary" id="pp-save" type="button">Ajouter</button><button class="btn" id="pp-cancel" type="button">Annuler</button><span class="small" id="pp-status" role="status"></span></div>
+  </form>
+</dialog>
+<script src="/static/app.js"></script>
+<script src="/static/detail.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const state = { q: params.get("q") || "", category: params.get("c") || "", ext: params.get("ext") || "", sort: params.get("sort") || "",
+                keyword: params.get("kw") || "", possession: params.get("p") || "", letter: "", offset: 0, total: 0, seq: 0, appending: false };
+
+// The address mirrors the filters, so a shelf of the home page, a back button or a bookmark all land on the same list.
+function syncUrl() {
+  const p = new URLSearchParams();
+  [["q", state.q], ["c", state.category], ["ext", state.ext], ["sort", state.sort], ["kw", state.keyword], ["p", state.possession]].forEach(([k, v]) => v && p.set(k, v));
+  history.replaceState(null, "", "/livres" + (p.toString() ? "?" + p : ""));
+  $("#title").textContent = state.category ? crumb(state.category) : "Tous les livres";
+  document.title = $("#title").textContent;
+}
+let cats = [];
+// A shelf with many sub-shelves (comics: one per series) is browsed by initial, like a dictionary.
+const LETTER_MIN = 15;
+const letterOf = (name) => {
+  const c = (name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/^[^A-Za-z0-9]+/, "")[0] || "#").toUpperCase();
+  return /\d/.test(c) ? "0-9" : c;
+};
+
+async function loadShelves() {
+  const [stats, list] = await Promise.all([api("/api/stats"), api("/api/categories")]);
+  cats = list;
+  $("#stats").textContent = `${nf.format(stats.works)} livres, ${nf.format(stats.files)} fichiers, ${(stats.bytes / 1e9).toFixed(0)} Go`;
+  drawShelves();
+}
+
+function drawShelves() {
+  const top = {};
+  cats.forEach((c) => { const t = shelf(c.category); top[t] = (top[t] || 0) + c.n; });
+  const cur = shelf(state.category);
+  $("#shelves").innerHTML =
+    `<button class="chip" aria-pressed="${!state.category}" data-c="" style="--c:var(--muted)">Tout</button>` +
+    Object.entries(top).sort((a, b) => b[1] - a[1]).map(([t, n]) =>
+      `<button class="chip" aria-pressed="${t === cur}" data-c="${esc(t)}" ${styleVar(t)}>${esc(crumb(t))} <span class="n num">${nf.format(n)}</span></button>`).join("");
+  // Only the level just under the chosen folder is listed (Revues › Spéléologie › France...), the deeper ones are reached by clicking down;
+  // the path already followed stays as chips to climb back up.
+  const here = state.category || cur;
+  const children = {};
+  if (cur) cats.forEach((c) => {
+    if (!c.category.startsWith(here + "/")) return;
+    const name = c.category.slice(here.length + 1).split("/")[0];
+    children[name] = (children[name] || 0) + c.n;
+  });
+  const kids = Object.entries(children).sort((a, b) => a[0].localeCompare(b[0], "fr"));
+  const many = kids.length > LETTER_MIN;
+  const letters = {};
+  if (many) kids.forEach(([name, n]) => { const l = letterOf(name); letters[l] = (letters[l] || 0) + n; });
+  if (!many || !letters[state.letter]) state.letter = "";
+  const shown = many ? kids.filter(([name]) => letterOf(name) === state.letter) : kids;
+  const letterChips = many
+    ? Object.entries(letters).sort((a, b) => a[0].localeCompare(b[0])).map(([l, n]) =>
+        `<button class="chip" aria-pressed="${l === state.letter}" data-l="${esc(l)}" ${styleVar(cur)} title="${nf.format(n)} livres">${esc(l)}</button>`).join("")
+    : "";
+  const trail = here.split("/").map((_, i, parts) => parts.slice(0, i + 1).join("/"));
+  $("#subshelves").innerHTML = kids.length || trail.length > 1
+    ? trail.map((p, i) => `<button class="chip" aria-pressed="${p === state.category || (!state.category && i === 0)}" data-c="${esc(p)}" ${styleVar(cur)}>${i === 0 ? "Tout " : ""}${esc(crumb(i === 0 ? p : p.split("/").pop()))}</button>`).join("") + letterChips +
+      shown.map(([name, n]) => `<button class="chip" aria-pressed="false" data-c="${esc(here + "/" + name)}" ${styleVar(cur)}>${esc(crumb(name))} <span class="n num">${nf.format(n)}</span></button>`).join("")
+    : "";
+}
+
+// One chip per format; a manual still in chapters shows "pdf x 14" instead of fourteen chips.
+function formatChips(files) {
+  const byExt = {};
+  files.forEach((f) => (byExt[f.ext] = byExt[f.ext] || []).push(f));
+  return Object.entries(byExt).map(([ext, list]) => `<button class="fmt num" data-open="${list[0].id}" title="Ouvrir ${list.length > 1 ? "le premier chapitre" : "le fichier"} (${size(list[0].size)})">${esc(ext.slice(1))}${list.length > 1 ? " × " + list.length : ""}</button>`).join("");
+}
+
+function card(w) {
+  const meta = [w.author, w.year].filter(Boolean).join(", ");
+  return `<article class="card ${w.wish ? "wish" : ""}" data-id="${w.id}" tabindex="0">
+    ${tick(w)}${coverBox(w)}
+    <div><div class="t">${esc(w.title)}</div><div class="a">${esc(meta || "Auteur inconnu")}</div></div>
+    <div class="meta">${formatChips(w.files)}${paperChip(w)}</div>
+  </article>`;
+}
+
+async function search(append = false) {
+  if (append && state.appending) return;
+  const seq = append ? state.seq : ++state.seq;  // a newer search always wins over an older one still loading
+  if (!append) { state.offset = 0; $("#results").innerHTML = ""; }
+  state.appending = append;
+  syncUrl();
+  const p = new URLSearchParams({ q: state.q, category: state.category, ext: state.ext, sort: state.sort, keyword: state.keyword, possession: state.possession, offset: state.offset, limit: 60 });
+  try {
+    const d = await api("/api/search?" + p);
+    if (seq !== state.seq) return;
+    $("#results").insertAdjacentHTML("beforeend", d.items.map(card).join(""));
+    state.offset += d.items.length; state.total = d.total;
+    window.allResults = { total: d.total, query: () => new URLSearchParams({ q: state.q, category: state.category, ext: state.ext, sort: state.sort, keyword: state.keyword, possession: state.possession }).toString() };
+    paintSelection();
+    $("#count").textContent = d.total ? `${nf.format(d.total)} livre${d.total > 1 ? "s" : ""}` : "";
+    if (!d.total) $("#results").innerHTML = `<p class="empty">Aucun livre ne correspond. Essayez un seul mot, ou retirez le filtre de format ou de rayon.</p>`;
+  } catch (e) { if (seq === state.seq) $("#count").textContent = "Erreur : " + e.message; }
+  finally { if (append) state.appending = false; }
+}
+
+// Endless scroll: load the next page when the end of the grid comes into view.
+new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting && state.offset && state.offset < state.total) search(true);
+}, { rootMargin: "600px" }).observe($("#sentinel"));
+
+detailHooks.refresh = (w) => { const row = $(`.card[data-id="${w.id}"]`); if (row) row.outerHTML = card(w); };
+detailHooks.removed = () => search();
+
+/* ---------- events ---------- */
+$("#q").addEventListener("input", (e) => { clearTimeout(window._t); window._t = setTimeout(() => { state.q = e.target.value; search(); }, 220); });
+$("#ext").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $$("#ext button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  state.ext = b.dataset.ext; search();
+});
+["#shelves", "#subshelves"].forEach((sel) => $(sel).addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  if (b.dataset.l !== undefined) { state.letter = state.letter === b.dataset.l ? "" : b.dataset.l; return drawShelves(); }
+  state.category = b.dataset.c; state.letter = ""; drawShelves(); search();
+}));
+$("#results").addEventListener("click", (e) => {
+  const open = e.target.closest("[data-open]");
+  if (open) return openFile(open.dataset.open);
+  const c = e.target.closest(".card"); if (c) showDetail(c.dataset.id);
+});
+$("#results").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches(".card")) showDetail(e.target.dataset.id); });
+
+$("#q").value = state.q; $("#sort").value = state.sort; $("#kw").value = state.keyword;
+$$("#ext button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ext === state.ext));
+$("#poss").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  $$("#poss button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  state.possession = b.dataset.p; $("#wish-export").hidden = state.possession !== "souhaite"; search();
+});
+$$("#poss button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.p === state.possession));
+$("#wish-export").hidden = state.possession !== "souhaite";
+$("#add-paper").addEventListener("click", () => { $("#pp-status").textContent = ""; $("#pp-matches").innerHTML = ""; $("#paper-dlg").showModal(); $("#pp-title").focus(); });
+$("#pp-cancel").addEventListener("click", () => $("#paper-dlg").close());
+async function findMatches() {
+  const t = $("#pp-title").value.trim(); if (t.length < 3) { $("#pp-matches").innerHTML = ""; return; }
+  try {
+    const r = await api(`/api/paper/matches?title=${encodeURIComponent(t)}&author=${encodeURIComponent($("#pp-author").value.trim())}`);
+    $("#pp-matches").innerHTML = r.items.length ? `<div class="muted">Déjà dans la bibliothèque en numérique — cochez plutôt « papier » sur la fiche :</div>` +
+      r.items.map((m) => `<div><a href="#" data-card="${m.id}">${esc(m.title)}</a> <span class="muted">${esc(m.author || "")}${m.paper ? " · déjà papier" : ""}</span></div>`).join("") : "";
+  } catch { /* the proposal is optional */ }
+}
+$("#pp-title").addEventListener("input", () => { clearTimeout(window._pm); window._pm = setTimeout(findMatches, 300); });
+$("#pp-matches").addEventListener("click", (e) => { const a = e.target.closest("[data-card]"); if (a) { e.preventDefault(); $("#paper-dlg").close(); showDetail(a.dataset.card); } });
+$("#pp-save").addEventListener("click", async () => {
+  const st = $("#pp-status"); st.textContent = "Ajout…";
+  try {
+    const year = parseInt($("#pp-year").value, 10);
+    await post("/api/paper", { title: $("#pp-title").value.trim(), author: $("#pp-author").value.trim() || null, series: $("#pp-series").value.trim() || null,
+      series_index: $("#pp-index").value ? +$("#pp-index").value : null, year: Number.isNaN(year) ? null : year, location: $("#pp-location").value.trim() || null, wish: $("#pp-wish").checked });
+    $("#paper-form").reset(); $("#paper-dlg").close(); search();
+  } catch (e) { st.textContent = e.message; }
+});
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; search(); });
+$("#kw").addEventListener("input", (e) => { clearTimeout(window._k); window._k = setTimeout(() => { state.keyword = e.target.value.trim(); search(); }, 300); });
+loadShelves().then(() => search());
+</script>
+</body>
+</html>

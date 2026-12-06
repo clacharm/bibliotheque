@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sources web</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  .bk { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+  .bk .n { word-break: break-all; }
+  .saved { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .saved .chip { border: 1px solid var(--line); border-radius: 999px; padding: 4px 6px 4px 12px; background: var(--paper); display: inline-flex; gap: 6px; align-items: center; }
+  .saved .chip button { border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 16px; }
+  .bar2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+</style>
+</head>
+<body data-page="sources">
+<div class="shell">
+  <nav id="nav" aria-label="Navigation"></nav>
+  <main>
+    <h1>Sources web</h1>
+    <p class="lede">Collez l'adresse d'une page qui propose des livres en téléchargement libre. La liste des livres qu'elle contient s'affiche ; vous cochez ceux à récupérer. Ils arrivent dans le dossier Nouveautés, où la page Importer contrôle les doublons avant tout ajout. N'utilisez que des sites qui autorisent le téléchargement.</p>
+    <form class="bar" id="form">
+      <input id="url" class="grow" type="url" placeholder="https://…" required aria-label="Adresse de la page" pattern="https://.*">
+      <button class="btn primary">Chercher les livres</button>
+    </form>
+    <div class="saved" id="saved" aria-label="Sources déjà utilisées"></div>
+    <div class="small muted" id="status" role="status"></div>
+    <div id="list" hidden>
+      <div class="bar2">
+        <label><input type="checkbox" id="all"> Tout cocher</label>
+        <button class="btn primary" id="dl" disabled>Télécharger la sélection</button>
+        <span class="small muted" id="sel"></span>
+      </div>
+      <div id="books"></div>
+    </div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script>
+let page = "", books = [];
+
+async function loadSaved() {
+  const rows = await api("/api/sources");
+  $("#saved").innerHTML = rows.map((r) => `<span class="chip"><a href="#" data-use="${esc(r.url)}">${esc(r.label || new URL(r.url).hostname)}</a><span class="muted small">${r.found ?? "?"} livres</span><button data-forget="${esc(r.url)}" aria-label="Oublier cette source" title="Oublier">×</button></span>`).join("");
+}
+$("#saved").addEventListener("click", async (e) => {
+  const use = e.target.closest("[data-use]"), fg = e.target.closest("[data-forget]");
+  if (use) { e.preventDefault(); $("#url").value = use.dataset.use; $("#form").requestSubmit(); }
+  if (fg) { await api("/api/sources?url=" + encodeURIComponent(fg.dataset.forget), { method: "DELETE" }); loadSaved(); }
+});
+
+function row(b, i) {
+  const state = !b.same_site ? `<span class="badge" style="color:var(--muted)">Autre site</span>` : b.in_library ? `<span class="badge ok">Déjà là</span>` : "";
+  return `<label class="bk"><input type="checkbox" data-i="${i}" ${b.same_site && !b.in_library ? "" : "disabled"}>
+    <span class="n">${esc(b.name)} <span class="muted small">${esc(b.ext.slice(1))}</span></span><span class="status small">${state}</span></label>`;
+}
+const checked = () => $$("#books input:checked:not(:disabled)");
+function refresh() {
+  const n = checked().length;
+  $("#sel").textContent = n ? `${n} sélectionné${n > 1 ? "s" : ""}` : "";
+  $("#dl").disabled = !n;
+}
+
+$("#form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("#status").textContent = "Lecture de la page…"; $("#list").hidden = true;
+  try {
+    const r = await post("/api/sources/scan", { url: $("#url").value.trim() });
+    page = $("#url").value.trim(); books = r.books;
+    $("#status").textContent = books.length ? `${books.length} livre${books.length > 1 ? "s" : ""} trouvé${books.length > 1 ? "s" : ""} sur cette page.` : "Aucun lien vers un livre (PDF, EPUB, MOBI…) sur cette page.";
+    $("#books").innerHTML = books.map(row).join(""); $("#list").hidden = !books.length; $("#all").checked = false; refresh();
+    loadSaved();
+  } catch (err) { $("#status").textContent = err.message; }
+});
+$("#books").addEventListener("change", refresh);
+$("#all").addEventListener("change", (e) => { $$("#books input:not(:disabled)").forEach((c) => (c.checked = e.target.checked)); refresh(); });
+
+$("#dl").onclick = async () => {
+  const picked = checked().map((c) => +c.dataset.i);
+  $("#dl").disabled = true; $("#status").textContent = `Téléchargement de ${picked.length} livre(s), cela peut durer quelques minutes…`;
+  try {
+    for (let k = 0; k < picked.length; k += 50) {
+      const part = picked.slice(k, k + 50);
+      const r = await post("/api/sources/download", { page_url: page, urls: part.map((i) => books[i].url) });
+      r.results.forEach((x, j) => {
+        const el = $(`#books input[data-i="${part[j]}"]`).closest(".bk").querySelector(".status");
+        el.innerHTML = x.error ? `<span class="badge" style="color:var(--bad,#b3261e)">${esc(x.error)}</span>` : `<span class="badge ok">Téléchargé</span>`;
+        if (!x.error) $(`#books input[data-i="${part[j]}"]`).disabled = true;
+      });
+    }
+    $("#status").innerHTML = `Terminé. <a href="/import">Ouvrir la page Importer pour contrôler les doublons</a>.`;
+  } catch (err) { $("#status").textContent = err.message; }
+  refresh();
+};
+loadSaved().catch(() => {});
+</script>
+</body>
+</html>

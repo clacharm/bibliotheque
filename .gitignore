@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+*.pdf
+*.epub
+*.mobi
+*.azw3
+*.djvu
+*.cbz
+*.cbr
+.ruff_cache/
+.mypy_cache/
+secrets.toml
+secrets.toml.tmp
+bin/freespace
+config.toml

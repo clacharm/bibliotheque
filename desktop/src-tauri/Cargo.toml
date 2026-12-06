@@ -1,0 +1,26 @@
+[package]
+name = "bibliotheque-desktop"
+version = "0.2.0"
+description = "Bibliothèque de Cédric — application de bureau"
+authors = ["Cedric L"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "bibliotheque_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-shell = "2"
+url = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
