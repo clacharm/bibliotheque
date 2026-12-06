@@ -21,7 +21,11 @@ COPIES = {
     "desktop/package.json": r'(?m)^(  "version"\s*:\s*")[^"]+(")',
     "desktop/src-tauri/tauri.conf.json": r'(?m)^(  "version"\s*:\s*")[^"]+(")',
     "desktop/src-tauri/Cargo.toml": r'(?m)^(version\s*=\s*")[^"]+(")',
+    # the lock file names the package twice (top level and packages[""]); npm rewrites both at build time
+    "desktop/package-lock.json": r'("name": "bibliotheque-desktop",\s*"version"\s*:\s*")[^"]+(")',
 }
+# how many version lines each file holds (1 when not listed)
+OCCURRENCES = {"desktop/package-lock.json": 2}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,8 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     for rel, pattern in COPIES.items():
         path = root / rel
         text = path.read_text(encoding="utf-8")
-        new, count = re.subn(pattern, rf"\g<1>{version}\g<2>", text, count=1)
-        if count != 1:
+        expected = OCCURRENCES.get(rel, 1)
+        new, count = re.subn(pattern, rf"\g<1>{version}\g<2>", text, count=expected)
+        if count != expected:
             print(f"ligne de version introuvable dans {rel}", file=sys.stderr)
             return 1
         if new != text:

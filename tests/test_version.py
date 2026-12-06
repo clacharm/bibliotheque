@@ -5,7 +5,12 @@ import tomllib
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-COPIES = ["desktop/package.json", "desktop/src-tauri/tauri.conf.json", "desktop/src-tauri/Cargo.toml"]
+COPIES = [
+    "desktop/package.json",
+    "desktop/package-lock.json",
+    "desktop/src-tauri/tauri.conf.json",
+    "desktop/src-tauri/Cargo.toml",
+]
 
 
 def _version(path: Path) -> str:
@@ -20,3 +25,8 @@ def test_every_copy_carries_the_pyproject_version():
     assert {rel: _version(REPO / rel) for rel in COPIES} == dict.fromkeys(COPIES, source), (
         "versions différentes : lancer `uv run python scripts/sync_version.py`"
     )
+
+
+def test_the_lock_file_names_the_version_twice_and_both_follow():
+    lock = json.loads((REPO / "desktop/package-lock.json").read_text(encoding="utf-8"))
+    assert lock["version"] == lock["packages"][""]["version"] == _version(REPO / "pyproject.toml")
