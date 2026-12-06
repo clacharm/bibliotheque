@@ -227,19 +227,47 @@ def detect_kind(
     return "unknown"
 
 
-def app_process() -> tuple[int, Path | None]:
-    """Le processus de l'application (parent du sidecar) et son exécutable."""
-    pid = os.getppid()
-    exe: Path | None = None
+def _proc_info(pid: int) -> tuple[int, Path | None]:
+    """(pid du parent, exécutable) d'un processus ; (0, None) s'il est introuvable."""
     if sys.platform.startswith("linux"):
         try:
-            exe = Path(os.readlink(f"/proc/{pid}/exe"))
-        except OSError:
-            exe = None
-    else:
-        out = subprocess.run(["ps", "-o", "comm=", "-p", str(pid)], capture_output=True, text=True, check=False)  # nosec
-        name = out.stdout.strip()
-        exe = Path(name) if name.startswith("/") else None
+            exe: Path | None = Path(os.readlink(f"/proc/{pid}/exe"))
+            stat = Path(f"/proc/{pid}/stat").read_text()
+            return int(stat.rsplit(")", 1)[1].split()[1]), exe
+        except (OSError, ValueError, IndexError):
+            return 0, None
+    out = subprocess.run(  # nosec
+        ["ps", "-o", "ppid=,comm=", "-p", str(pid)], capture_output=True, text=True, check=False
+    )
+    ppid, _, name = out.stdout.strip().partition(" ")
+    name = name.strip()
+    try:
+        return int(ppid), Path(name) if name.startswith("/") else None
+    except ValueError:
+        return 0, None
+
+
+def app_process(
+    *,
+    ppid: int | None = None,
+    own_exe: Path | None = None,
+    info: Callable[[int], tuple[int, Path | None]] = _proc_info,
+) -> tuple[int, Path | None]:
+    """Le processus de l'application qui a lancé le sidecar, et son exécutable.
+
+    Un sidecar PyInstaller « onefile » tourne sous son propre chargeur (même exécutable) :
+    on remonte au-dessus de lui jusqu'au premier ancêtre d'un autre exécutable.
+    """
+    pid = os.getppid() if ppid is None else ppid
+    own = (own_exe or Path(sys.executable)).resolve()
+    parent, exe = info(pid)
+    for _ in range(4):
+        if exe is None or exe.resolve() != own or parent <= 1:
+            break
+        grand_parent, grand_exe = info(parent)
+        if grand_exe is None:
+            break
+        pid, parent, exe = parent, grand_parent, grand_exe
     return pid, exe
 
 

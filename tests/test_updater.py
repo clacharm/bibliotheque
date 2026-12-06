@@ -348,3 +348,35 @@ def test_release_dataclass_round_trip() -> None:
     assert isinstance(release, Release)
     assert release.version == "1.5.0"
     assert len(release.assets) == 5
+
+
+def _procs(table: dict[int, tuple[int, str | None]]):  # type: ignore[no-untyped-def]
+    """Faux ``ps`` : pid -> (ppid, exécutable)."""
+    return lambda pid: (table[pid][0], Path(table[pid][1]) if table[pid][1] else None)
+
+
+def test_app_process_skips_pyinstaller_bootloader() -> None:
+    """Sidecar PyInstaller « onefile » : le parent direct est le chargeur, l'application est au-dessus."""
+    backend = "/Applications/biblio.app/Contents/MacOS/biblio-backend"
+    table = {
+        68376: (68365, backend),  # chargeur PyInstaller, même exécutable que le sidecar
+        68365: (1, "/Applications/biblio.app/Contents/MacOS/biblio-desktop"),
+    }
+    pid, exe = updater.app_process(ppid=68376, own_exe=Path(backend), info=_procs(table))
+    assert pid == 68365
+    assert exe == Path("/Applications/biblio.app/Contents/MacOS/biblio-desktop")
+
+
+def test_app_process_direct_parent() -> None:
+    table = {500: (1, "/usr/bin/biblio-desktop")}
+    assert updater.app_process(ppid=500, own_exe=Path("/usr/bin/biblio-backend"), info=_procs(table)) == (
+        500,
+        Path("/usr/bin/biblio-desktop"),
+    )
+
+
+def test_app_process_stops_at_init() -> None:
+    backend = "/opt/biblio/biblio-backend"
+    table = {42: (1, backend), 1: (0, "/sbin/launchd")}
+    pid, _ = updater.app_process(ppid=42, own_exe=Path(backend), info=_procs(table))
+    assert pid == 42  # aucun ancêtre plausible : on garde le parent direct

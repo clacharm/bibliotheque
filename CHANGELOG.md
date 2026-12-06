@@ -2,6 +2,15 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), SemVer.
 
+## [Non publié]
+
+### Corrigé
+
+- Mise à jour depuis l'application : l'application ne se fermait pas avant le remplacement (sous
+  macOS, la nouvelle version était installée mais l'ancienne restait ouverte, sans backend). Le
+  sidecar PyInstaller tourne sous son propre chargeur : on remontait à ce chargeur au lieu de
+  l'application. `app_process` remonte maintenant au premier ancêtre d'un autre exécutable.
+
 ## [0.2.0] — 2026-12-06
 
 ### Ajouté
